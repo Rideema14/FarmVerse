@@ -33,7 +33,25 @@ export interface MailMessage {
 // frontend's 15s request timeout — mirror that here with the same budget.
 const SEND_TIMEOUT_MS = 8_000;
 
+// Domains that can never receive mail (placeholder/seed data, reserved TLDs).
+// Sending to them just produces a "Delivery incomplete / DNS MX SERVFAIL"
+// bounce in the sending Gmail account, so skip them. Extend via
+// UNDELIVERABLE_EMAIL_DOMAINS (comma-separated) in .env.
+const RESERVED_SUFFIXES = ['.invalid', '.local', '.localhost', '.test', '.example'];
+
+function isUndeliverable(address: string): boolean {
+  const domain = address.split('@')[1]?.trim().toLowerCase();
+  if (!domain) return true;
+  if (env.mail.undeliverableDomains.includes(domain)) return true;
+  if (['example.com', 'example.org', 'example.net'].includes(domain)) return true;
+  return RESERVED_SUFFIXES.some((suffix) => domain.endsWith(suffix));
+}
+
 export async function sendMail({ to, subject, html, text }: MailMessage): Promise<void> {
+  if (isUndeliverable(to)) {
+    logger.warn(`Skipping email to ${to}: domain cannot receive mail (placeholder address?)`);
+    return;
+  }
   try {
     const controller = new AbortController();
     const timeout = setTimeout(() => controller.abort(), SEND_TIMEOUT_MS);

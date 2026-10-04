@@ -174,7 +174,7 @@ docker compose up -d postgres
 npm run prisma:migrate   # creates the schema
 npm run prisma:seed      # seeds the 7 categories + an admin login
 ```
-The seed creates `admin@agrimarketplace.com` / `ChangeMe123!` — change this password
+The seed creates the admin from `SEED_ADMIN_EMAIL` / `SEED_ADMIN_PASSWORD` (defaults `admin@farmverse.app` / `ChangeMe123!`) — use a real inbox and change this password
 immediately in any shared environment.
 
 ### 5. Run the server

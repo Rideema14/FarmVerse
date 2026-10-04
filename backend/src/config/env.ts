@@ -74,7 +74,22 @@ export const env = {
     // relaxed.
     privateKey: process.env.EMAILJS_PRIVATE_KEY,
     fromName: process.env.MAIL_FROM_NAME || 'Agri Marketplace',
-    fromEmail: process.env.MAIL_FROM_EMAIL || 'no-reply@agrimarketplace.com',
+    fromEmail: process.env.MAIL_FROM_EMAIL || '',
+  },
+
+  mail: {
+    // agrimarketplace.com has no MX records, so mail to it always bounces.
+    undeliverableDomains: ['agrimarketplace.com'].concat(
+      (process.env.UNDELIVERABLE_EMAIL_DOMAINS || '')
+        .split(',')
+        .map((d) => d.trim().toLowerCase())
+        .filter(Boolean),
+    ),
+  },
+
+  seed: {
+    adminEmail: process.env.SEED_ADMIN_EMAIL || 'admin@farmverse.app',
+    adminPassword: process.env.SEED_ADMIN_PASSWORD || 'ChangeMe123!',
   },
 
   otp: {

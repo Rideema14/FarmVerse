@@ -84,10 +84,11 @@ async function main() {
   }
 
   console.log('Seeding admin user...');
-  const adminEmail = 'admin@agrimarketplace.com';
+  const adminEmail = process.env.SEED_ADMIN_EMAIL || 'admin@farmverse.app';
+  const adminPassword = process.env.SEED_ADMIN_PASSWORD || 'ChangeMe123!';
   const existingAdmin = await prisma.user.findUnique({ where: { email: adminEmail } });
   if (!existingAdmin) {
-    const passwordHash = await bcrypt.hash('ChangeMe123!', 10);
+    const passwordHash = await bcrypt.hash(adminPassword, 10);
     await prisma.user.create({
       data: {
         name: 'Platform Admin',
@@ -97,7 +98,7 @@ async function main() {
         isEmailVerified: true,
       },
     });
-    console.log(`Admin created: ${adminEmail} / ChangeMe123!`);
+    console.log(`Admin created: ${adminEmail}`);
   }
 
   console.log('Seeding machinery categories...');
