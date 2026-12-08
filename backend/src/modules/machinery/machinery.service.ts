@@ -209,7 +209,7 @@ export async function updateMachinery(id: string, user: User, data: MachineryUpd
     updateData.translations = mergeMachineryTranslations(
       machinery.translations,
       refreshed,
-    );
+    ) ?? Prisma.DbNull;
   }
 
   return prisma.machinery.update({ where: { id }, data: updateData, include: MACHINERY_INCLUDE_SUMMARY });
