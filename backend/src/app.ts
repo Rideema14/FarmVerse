@@ -28,7 +28,28 @@ app.use(
   })
 );
 
-app.use(cors({ origin: env.clientUrl, credentials: true }));
+// CLIENT_URL may hold several comma-separated origins. Trailing slashes are
+// ignored (a trailing "/" in CLIENT_URL is a classic cause of CORS failures),
+// and this project's Vercel deployments are always allowed.
+const allowedOrigins = env.clientUrl
+  .split(',')
+  .map((o) => o.trim().replace(/\/+$/, ''))
+  .filter(Boolean);
+app.use(
+  cors({
+    origin: (origin, cb) => {
+      if (
+        !origin ||
+        allowedOrigins.includes(origin) ||
+        /^https:\/\/farmverse[a-z0-9-]*\.vercel\.app$/.test(origin)
+      ) {
+        return cb(null, true);
+      }
+      return cb(null, false);
+    },
+    credentials: true,
+  })
+);
 app.use(compression());
 app.use(morgan(env.nodeEnv === 'development' ? 'dev' : 'combined', { stream: { write: (msg: string) => logger.info(msg.trim()) } }));
 

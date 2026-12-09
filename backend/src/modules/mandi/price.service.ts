@@ -159,15 +159,27 @@ export async function listPrices(query: PriceQuery) {
       }
     }
 
+    // data.gov.in field names vary between resources/versions — accept all
+    // known spellings so prices don't silently become NaN/0.
+    const pick = (r: any, ...keys: string[]): number => {
+      for (const k of keys) {
+        const raw = r?.[k];
+        if (raw === undefined || raw === null || raw === '') continue;
+        const n = Number(String(raw).replace(/,/g, ''));
+        if (Number.isFinite(n)) return n;
+      }
+      return 0;
+    };
+
     const items = uniqueRecords.map((record: any, index: number) => ({
       id: `gov-${skip + index}`,
       mandiId: query.mandiId || 'unknown',
       cropId: query.cropId || 'unknown',
-      variety: record.Variety || 'Other',
-      minPrice: Number(record.Min_Price),
-      maxPrice: Number(record.Max_Price),
-      modalPrice: Number(record.Modal_Price),
-      priceDate: record.Arrival_Date ? parseIndianDateProxy(record.Arrival_Date) : new Date(),
+      variety: record.Variety || record.variety || 'Other',
+      minPrice: pick(record, 'Min_Price', 'Min_x0020_Price', 'min_price', 'Min Price'),
+      maxPrice: pick(record, 'Max_Price', 'Max_x0020_Price', 'max_price', 'Max Price'),
+      modalPrice: pick(record, 'Modal_Price', 'Modal_x0020_Price', 'modal_price', 'Modal Price'),
+      priceDate: record.Arrival_Date || record.arrival_date ? parseIndianDateProxy(record.Arrival_Date || record.arrival_date) : new Date(),
       source: 'EXTERNAL_API',
       mandi: {
         id: query.mandiId || 'unknown',
