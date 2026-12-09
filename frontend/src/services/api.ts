@@ -8,8 +8,19 @@ import axios, { AxiosError } from 'axios'
  * All runtime feature services use the backend API. Keep this module focused
  * on transport, authentication, token refresh, and API error handling.
  */
+/**
+ * VITE_API_BASE_URL must end in /api/v1 (the backend mounts every route under
+ * that prefix). If it was set to just the host (e.g. https://x.onrender.com)
+ * every call 404s with "Route not found: POST /auth/google", so normalise it.
+ */
+function resolveBaseUrl(): string {
+  const raw = (import.meta.env.VITE_API_BASE_URL || '').trim().replace(/\/+$/, '')
+  if (!raw) return '/api/v1'
+  return /\/api\/v\d+$/.test(raw) ? raw : `${raw}/api/v1`
+}
+
 export const api = axios.create({
-  baseURL: import.meta.env.VITE_API_BASE_URL,
+  baseURL: resolveBaseUrl(),
   timeout: 60_000,
   headers: {
     'Content-Type': 'application/json',

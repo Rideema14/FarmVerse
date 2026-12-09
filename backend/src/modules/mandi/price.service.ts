@@ -3,6 +3,7 @@ import prisma from '../../config/prisma';
 import ApiError from '../../common/utils/ApiError';
 import { parsePagination, buildPaginationMeta } from '../../common/utils/pagination';
 import { checkAlertsForPrice } from './alert.service';
+import logger from '../../common/utils/logger';
 import type { PriceEntryInput, PriceQuery, PriceHistoryQuery } from './mandi.validation';
 
 async function upsertOnePrice(entry: PriceEntryInput, source: MandiPriceSource): Promise<MandiPrice> {
@@ -91,6 +92,9 @@ export async function listPrices(query: PriceQuery) {
   const { page, limit, skip, take } = parsePagination(query);
 
   if (env.dataGovIn.apiKey && env.dataGovIn.resourceId) {
+    // data.gov.in is slow/flaky (and often blocks cloud IPs). Any failure here
+    // must NOT become a 500 for the user — fall through to the local DB below.
+    try {
     let state = query.state;
     let district = query.district;
     let marketName = '';
@@ -135,10 +139,10 @@ export async function listPrices(query: PriceQuery) {
     }
 
     const url = `${env.dataGovIn.baseUrl}/${env.dataGovIn.resourceId}?${params.toString()}`;
-    const response = await fetch(url);
-    
+    const response = await fetch(url, { signal: AbortSignal.timeout(12_000) });
+
     if (!response.ok) {
-      throw ApiError.internal('Failed to fetch from data.gov.in');
+      throw new Error(`data.gov.in responded ${response.status}`);
     }
 
     const data = (await response.json()) as any;
@@ -180,6 +184,9 @@ export async function listPrices(query: PriceQuery) {
 
     // We override totalItems to items.length so pagination stops (since we deduplicated)
     return { items, meta: buildPaginationMeta(1, items.length || 1, items.length) };
+    } catch (err) {
+      logger.error('Live mandi price fetch failed, falling back to local DB:', err);
+    }
   }
 
   const where: Prisma.MandiPriceWhereInput = {};

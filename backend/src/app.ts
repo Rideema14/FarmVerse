@@ -8,6 +8,7 @@ import swaggerUi from 'swagger-ui-express';
 import { env } from './config/env';
 import swaggerSpec from './config/swagger';
 import routes from './routes';
+import authRoutes from './modules/auth/auth.routes';
 import { apiLimiter } from './common/middlewares/rateLimiters';
 import notFound from './common/middlewares/notFound';
 import errorHandler from './common/middlewares/errorHandler';
@@ -47,6 +48,11 @@ app.use(express.urlencoded({ extended: true }));
 app.use('/api-docs', swaggerUi.serve, swaggerUi.setup(swaggerSpec));
 
 app.use(env.apiPrefix, apiLimiter, routes);
+
+// Older/cached frontend bundles (the app is a PWA) and mis-set
+// VITE_API_BASE_URL values call `/auth/...` without the API prefix, which
+// produced "Route not found: POST /auth/google". Serve those too.
+app.use('/auth', apiLimiter, authRoutes);
 
 app.get('/', (req, res) => {
   res.json({ success: true, message: 'Agri Marketplace API', docs: '/api-docs' });

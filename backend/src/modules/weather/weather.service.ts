@@ -108,18 +108,30 @@ async function fetchFromOpenMeteo(lat: number, lng: number): Promise<{ current: 
 
   const url = `${env.weather.baseUrl}?${params.toString()}`;
 
-  let response: Response;
-  try {
-    response = await fetch(url);
-  } catch (err) {
-    const message = err instanceof Error ? err.message : String(err);
-    throw ApiError.internal(`Could not reach the weather service: ${message}`);
+  // Open-Meteo's free tier rate-limits shared cloud IPs (Render) and can be
+  // slow, so use a timeout and retry once before giving up.
+  let response: Response | undefined;
+  let lastError = '';
+  for (let attempt = 1; attempt <= 2; attempt += 1) {
+    try {
+      // eslint-disable-next-line no-await-in-loop
+      response = await fetch(url, { signal: AbortSignal.timeout(10_000) });
+      if (response.ok) break;
+      // eslint-disable-next-line no-await-in-loop
+      const body = await response.text().catch(() => '');
+      lastError = `status ${response.status}: ${body}`;
+      logger.error(`Open-Meteo request failed (${lastError})`);
+    } catch (err) {
+      lastError = err instanceof Error ? err.message : String(err);
+      logger.error(`Open-Meteo request error: ${lastError}`);
+    }
+    response = undefined;
+    // eslint-disable-next-line no-await-in-loop
+    if (attempt < 2) await new Promise((r) => setTimeout(r, 700));
   }
 
-  if (!response.ok) {
-    const body = await response.text().catch(() => '');
-    logger.error(`Open-Meteo request failed (${response.status}): ${body}`);
-    throw ApiError.internal('Weather service returned an error.');
+  if (!response) {
+    throw ApiError.serviceUnavailable('Weather service is temporarily unavailable. Please try again shortly.');
   }
 
   const data = (await response.json()) as OpenMeteoResponse;
@@ -153,7 +165,14 @@ async function fetchFromOpenMeteo(lat: number, lng: number): Promise<{ current: 
 export async function getWeather(lat: number, lng: number, days: number) {
   const locationKey = buildLocationKey(lat, lng);
 
-  const cached = await prisma.weatherCache.findUnique({ where: { locationKey } });
+  // The cache is only an optimisation: if the DB is asleep or the table is
+  // missing, still serve live weather instead of failing the request.
+  let cached: Awaited<ReturnType<typeof prisma.weatherCache.findUnique>> = null;
+  try {
+    cached = await prisma.weatherCache.findUnique({ where: { locationKey } });
+  } catch (err) {
+    logger.error('weather cache read failed:', err);
+  }
 
   if (cached && cached.expiresAt > new Date()) {
     return {
@@ -164,14 +183,34 @@ export async function getWeather(lat: number, lng: number, days: number) {
     };
   }
 
-  const { current, daily } = await fetchFromOpenMeteo(lat, lng);
+  let fresh: { current: WeatherCurrent; daily: WeatherDailyEntry[] };
+  try {
+    fresh = await fetchFromOpenMeteo(lat, lng);
+  } catch (err) {
+    // Upstream failed — a stale cached forecast beats an error screen.
+    if (cached) {
+      logger.error('Open-Meteo failed, serving stale weather cache:', err);
+      return {
+        current: cached.currentData as unknown as WeatherCurrent,
+        daily: (cached.dailyData as unknown as WeatherDailyEntry[]).slice(0, days),
+        cached: true,
+        fetchedAt: cached.fetchedAt,
+      };
+    }
+    throw err;
+  }
+  const { current, daily } = fresh;
   const expiresAt = new Date(Date.now() + env.weather.cacheTtlMinutes * 60_000);
 
-  await prisma.weatherCache.upsert({
-    where: { locationKey },
-    update: { latitude: lat, longitude: lng, currentData: current as any, dailyData: daily as any, fetchedAt: new Date(), expiresAt },
-    create: { locationKey, latitude: lat, longitude: lng, currentData: current as any, dailyData: daily as any, expiresAt },
-  });
+  try {
+    await prisma.weatherCache.upsert({
+      where: { locationKey },
+      update: { latitude: lat, longitude: lng, currentData: current as any, dailyData: daily as any, fetchedAt: new Date(), expiresAt },
+      create: { locationKey, latitude: lat, longitude: lng, currentData: current as any, dailyData: daily as any, expiresAt },
+    });
+  } catch (err) {
+    logger.error('weather cache write failed:', err);
+  }
 
   return { current, daily: daily.slice(0, days), cached: false, fetchedAt: new Date() };
 }
