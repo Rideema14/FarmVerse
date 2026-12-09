@@ -1,6 +1,7 @@
 import en from './en.json'
 
 export type TranslationShape = typeof en
+type DeepPartial<T> = { [K in keyof T]?: DeepPartial<T[K]> }
 
 /** Languages with a complete translation file today. English ships in the
  *  main bundle since it's the default; the rest are fetched on demand via
@@ -10,11 +11,11 @@ export const translations: Partial<Record<string, TranslationShape>> = {
   en,
 }
 
-const loaders: Record<string, () => Promise<{ default: TranslationShape }>> = {
-  hi: () => import('./hi.json') as unknown as Promise<{ default: TranslationShape }>,
-  mr: () => import('./mr.json') as unknown as Promise<{ default: TranslationShape }>,
-  pa: () => import('./pa.json') as unknown as Promise<{ default: TranslationShape }>,
-  gu: () => import('./gu.json') as unknown as Promise<{ default: TranslationShape }>,
+const loaders: Record<string, () => Promise<{ default: DeepPartial<TranslationShape> }>> = {
+  hi: () => import('./hi.json') as unknown as Promise<{ default: DeepPartial<TranslationShape> }>,
+  mr: () => import('./mr.json') as unknown as Promise<{ default: DeepPartial<TranslationShape> }>,
+  pa: () => import('./pa.json') as unknown as Promise<{ default: DeepPartial<TranslationShape> }>,
+  gu: () => import('./gu.json') as unknown as Promise<{ default: DeepPartial<TranslationShape> }>,
 }
 
 /** Fetches and caches a language's translation file the first time it's
@@ -25,8 +26,9 @@ export async function loadTranslation(code: string): Promise<TranslationShape | 
   const loader = loaders[code]
   if (!loader) return null
   const mod = await loader()
-  translations[code] = mod.default
-  return mod.default
+  const table = mod.default as TranslationShape
+  translations[code] = table
+  return table
 }
 
 export interface LanguageOption {
