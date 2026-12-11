@@ -1,4 +1,5 @@
 import type { ComponentType } from 'react'
+import { Wheat } from 'lucide-react'
 import type { TranslationKey } from '@/context/LanguageContext'
 import { AdminSellerNavIcon } from '@/components/layout/AdminSellerNavIcon'
 import {
@@ -51,12 +52,14 @@ export const buyNavItems: NavItem[] = [
   { path: '/weather', labelKey: 'nav.weather', icon: WeatherIcon, color: '#0284C7' },
   { path: '/ai', labelKey: 'nav.ai', icon: AiIcon, color: '#0D9488' },
   { path: '/seeds', labelKey: 'nav.seeds', icon: SeedsIcon, color: '#CA8A04' },
+  { path: '/harvest', labelKey: 'nav.harvest', icon: Wheat, color: '#D97706' },
 ]
 
 export const sellNavItems: NavItem[] = [
   { path: '/seller/dashboard', labelKey: 'nav.sellerDashboard', icon: DashboardIcon, color: '#0D9488' },
   { path: '/seller/listings', labelKey: 'nav.myListings', icon: ListingsIcon, color: '#4F46E5' },
   { path: '/seller/add-product', labelKey: 'nav.addProduct', icon: AddProductIcon, color: '#16A34A' },
+  { path: '/seller/harvest', labelKey: 'nav.myCrops', icon: Wheat, color: '#D97706' },
   { path: '/seller/land', labelKey: 'nav.land', icon: LandIcon, color: '#7BAE44' },
   { path: '/seller/machinery', labelKey: 'nav.machinery', icon: MachineryIcon, color: '#DC2626' },
   { path: '/seller/orders', labelKey: 'nav.sellerOrders', icon: OrdersIcon, color: '#3FA34D' },

@@ -11,6 +11,7 @@ import { OrderProvider } from '@/context/OrderContext'
 import { MandiProvider } from '@/context/MandiContext'
 import { AiProvider } from '@/context/AiContext'
 import { SeedCartProvider } from '@/context/SeedCartContext'
+import { HarvestProvider } from '@/context/HarvestContext'
 import { LandProvider } from '@/context/LandContext'
 import { MachineryProvider } from '@/context/MachineryContext'
 import { AdminProvider } from '@/context/AdminContext'
@@ -75,6 +76,7 @@ export default function App() {
                               SEED CART
                           ================================================= */}
                           <SeedCartProvider>
+                            <HarvestProvider>
 
                             {/* =================================================
                                 LAND
@@ -110,6 +112,7 @@ export default function App() {
 
                             </LandProvider>
 
+                            </HarvestProvider>
                           </SeedCartProvider>
 
                         </MandiProvider>

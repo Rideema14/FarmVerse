@@ -90,6 +90,15 @@ const AiHistoryDetailPage = lazy(
   () => import("@/pages/ai/AiHistoryDetailPage"),
 );
 
+// Harvest Market
+const HarvestMarketPage = lazy(() => import("@/pages/harvest/HarvestMarketPage"));
+const HarvestDetailsPage = lazy(() => import("@/pages/harvest/HarvestDetailsPage"));
+const HarvestCartPage = lazy(() => import("@/pages/harvest/HarvestCartPage"));
+const HarvestOrdersPage = lazy(() => import("@/pages/harvest/HarvestOrdersPage"));
+const SellerHarvestPage = lazy(() => import("@/pages/seller/SellerHarvestPage"));
+const AddHarvestListingPage = lazy(() => import("@/pages/seller/AddHarvestListingPage"));
+const SellerHarvestOrdersPage = lazy(() => import("@/pages/seller/SellerHarvestOrdersPage"));
+
 // Seeds
 const SeedStorePage = lazy(() => import("@/pages/seeds/SeedStorePage"));
 const SeedDetailsPage = lazy(() => import("@/pages/seeds/SeedDetailsPage"));
@@ -414,6 +423,12 @@ const router = createBrowserRouter([
         element: <SeedOrdersPage />,
       },
 
+      // Harvest Market
+      { path: "/harvest", element: <HarvestMarketPage /> },
+      { path: "/harvest/cart", element: <HarvestCartPage /> },
+      { path: "/harvest/orders", element: <HarvestOrdersPage /> },
+      { path: "/harvest/:slug", element: <HarvestDetailsPage /> },
+
       // Land
       {
         path: "/land",
@@ -467,6 +482,10 @@ const router = createBrowserRouter([
         path: "/seller/add-product",
         element: <AddProductPage />,
       },
+      { path: "/seller/harvest", element: <SellerHarvestPage /> },
+      { path: "/seller/harvest/orders", element: <SellerHarvestOrdersPage /> },
+      { path: "/seller/add-harvest", element: <AddHarvestListingPage /> },
+      { path: "/seller/edit-harvest/:id", element: <AddHarvestListingPage /> },
       {
         path: "/seller/orders",
         element: <SellerOrdersPage />,

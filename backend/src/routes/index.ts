@@ -18,6 +18,10 @@ import seedCartRoutes from '../modules/seedstore/seedCart.routes';
 import seedOrderRoutes from '../modules/seedstore/seedOrder.routes';
 import seedPaymentRoutes from '../modules/seedstore/seedPayment.routes';
 import seedRoutes from '../modules/seedstore/seed.routes';
+import harvestCartRoutes from '../modules/harvest/harvestCart.routes';
+import harvestOrderRoutes from '../modules/harvest/harvestOrder.routes';
+import harvestPaymentRoutes from '../modules/harvest/harvestPayment.routes';
+import harvestRoutes from '../modules/harvest/harvest.routes';
 import machineryCategoryRoutes from '../modules/machinery/machineryCategory.routes';
 import machineryBookingRoutes from '../modules/machinery/machineryBooking.routes';
 import machineryPaymentRoutes from '../modules/machinery/machineryPayment.routes';
@@ -70,6 +74,13 @@ router.use('/seeds/cart', seedCartRoutes);
 router.use('/seeds/orders', seedOrderRoutes);
 router.use('/seeds/payments', seedPaymentRoutes);
 router.use('/seeds', seedRoutes);
+
+// Harvest Market — farmer-listed harvested crops. Same mount-order rule as the
+// Seed Store: specific /harvest/* prefixes before the bare '/harvest' mount.
+router.use('/harvest/cart', harvestCartRoutes);
+router.use('/harvest/orders', harvestOrderRoutes);
+router.use('/harvest/payments', harvestPaymentRoutes);
+router.use('/harvest', harvestRoutes);
 
 // Machinery & Equipment Rental — same mount-order rule as Seed Store above:
 // specific /machinery/* prefixes before the bare '/machinery' mount.

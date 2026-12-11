@@ -228,6 +228,11 @@ model User {
   seedOrders             SeedOrder[]
   seedPayments           SeedPayment[]
   seedOrderStatusChanges SeedOrderStatusHistory[]        @relation("SeedStatusChangedBy")
+  sellerHarvest          HarvestListing[]                @relation("SellerHarvest")
+  harvestCart            HarvestCart?
+  harvestOrders          HarvestOrder[]
+  harvestPayments        HarvestPayment[]
+  harvestStatusChanges   HarvestOrderStatusHistory[]     @relation("HarvestStatusChangedBy")
   sellerMachinery        Machinery[]                     @relation("SellerMachinery")
   machineryBookings      MachineryBooking[]
   machineryReviews       MachineryReview[]
@@ -298,6 +303,7 @@ model Address {
 
   orders            Order[]
   seedOrders        SeedOrder[]
+  harvestOrders     HarvestOrder[]
   machineryBookings MachineryBooking[]
 
   @@index([userId])
@@ -1203,6 +1209,184 @@ model SeedPayment {
   @@index([userId])
   @@index([razorpayOrderId])
   @@map("seed_payments")
+}
+
+// ---------------------------------------------------------------------------
+// 3.5b Harvest Market — freshly harvested crops that farmers (sellers) list
+// directly for buyers. Same independent sub-marketplace shape as the Seed
+// Store (own listing/cart/order/payment tables, shared OrderStatus and
+// PaymentStatus enums), with two differences that matter for produce:
+//   * quantities are DECIMAL (2.5 quintal is a normal order), not Int
+//   * the seller controls price AND available quantity after listing
+//     (see harvest.service.ts adjustHarvestListing), and the buyer's cart
+//     quantity moves in the listing's own step (e.g. 0.5 kg / 1 quintal)
+// ---------------------------------------------------------------------------
+
+model HarvestListing {
+  id       String @id @default(uuid())
+  sellerId String
+  seller   User   @relation("SellerHarvest", fields: [sellerId], references: [id], onDelete: Cascade)
+
+  cropName     String
+  slug         String   @unique
+  cropType     String // GRAINS | PULSES | VEGETABLES | FRUITS | OILSEEDS | SPICES | CASH_CROPS | OTHER
+  variety      String?
+  grade        String? // A | B | C
+  description  String?
+  translations Json?
+  isOrganic    Boolean   @default(false)
+  harvestDate  DateTime?
+
+  pricePerUnit      Decimal @db.Decimal(12, 2)
+  unit              String  @default("kg") // kg | quintal | ton | dozen | piece
+  quantityAvailable Decimal @default(0) @db.Decimal(12, 2)
+  minOrderQty       Decimal @default(1) @db.Decimal(12, 2)
+  quantityStep      Decimal @default(1) @db.Decimal(12, 2)
+
+  village   String?
+  district  String?
+  state     String?
+  latitude  Float?
+  longitude Float?
+
+  isActive  Boolean  @default(true)
+  viewCount Int      @default(0)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  images     HarvestImage[]
+  cartItems  HarvestCartItem[]
+  orderItems HarvestOrderItem[]
+
+  @@index([sellerId])
+  @@index([cropType])
+  @@index([isActive])
+  @@map("harvest_listings")
+}
+
+model HarvestImage {
+  id        String         @id @default(uuid())
+  listingId String
+  listing   HarvestListing @relation(fields: [listingId], references: [id], onDelete: Cascade)
+  url       String
+  publicId  String?
+  isPrimary Boolean        @default(false)
+  sortOrder Int            @default(0)
+  createdAt DateTime       @default(now())
+
+  @@index([listingId])
+  @@map("harvest_images")
+}
+
+model HarvestCart {
+  id        String            @id @default(uuid())
+  userId    String            @unique
+  user      User              @relation(fields: [userId], references: [id], onDelete: Cascade)
+  items     HarvestCartItem[]
+  createdAt DateTime          @default(now())
+  updatedAt DateTime          @updatedAt
+
+  @@map("harvest_carts")
+}
+
+model HarvestCartItem {
+  id        String         @id @default(uuid())
+  cartId    String
+  cart      HarvestCart    @relation(fields: [cartId], references: [id], onDelete: Cascade)
+  listingId String
+  listing   HarvestListing @relation(fields: [listingId], references: [id], onDelete: Cascade)
+  quantity  Decimal        @default(1) @db.Decimal(12, 2)
+  createdAt DateTime       @default(now())
+  updatedAt DateTime       @updatedAt
+
+  @@unique([cartId, listingId])
+  @@index([cartId])
+  @@map("harvest_cart_items")
+}
+
+model HarvestOrder {
+  id          String      @id @default(uuid())
+  orderNumber String      @unique
+  userId      String
+  user        User        @relation(fields: [userId], references: [id])
+  addressId   String
+  address     Address     @relation(fields: [addressId], references: [id])
+  status      OrderStatus @default(PENDING)
+
+  subtotal    Decimal @db.Decimal(12, 2)
+  shippingFee Decimal @default(0) @db.Decimal(12, 2)
+  tax         Decimal @default(0) @db.Decimal(12, 2)
+  discount    Decimal @default(0) @db.Decimal(12, 2)
+  totalAmount Decimal @db.Decimal(12, 2)
+
+  notes        String?
+  cancelReason String?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  items         HarvestOrderItem[]
+  statusHistory HarvestOrderStatusHistory[]
+  payment       HarvestPayment?
+
+  @@index([userId])
+  @@index([status])
+  @@map("harvest_orders")
+}
+
+model HarvestOrderItem {
+  id         String         @id @default(uuid())
+  orderId    String
+  order      HarvestOrder   @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  listingId  String
+  listing    HarvestListing @relation(fields: [listingId], references: [id])
+  cropName   String // snapshot at time of order
+  unit       String // snapshot at time of order
+  quantity   Decimal        @db.Decimal(12, 2)
+  unitPrice  Decimal        @db.Decimal(12, 2)
+  totalPrice Decimal        @db.Decimal(12, 2)
+
+  @@index([orderId])
+  @@map("harvest_order_items")
+}
+
+model HarvestOrderStatusHistory {
+  id          String       @id @default(uuid())
+  orderId     String
+  order       HarvestOrder @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  status      OrderStatus
+  note        String?
+  changedById String?
+  changedBy   User?        @relation("HarvestStatusChangedBy", fields: [changedById], references: [id])
+  changedAt   DateTime     @default(now())
+
+  @@index([orderId])
+  @@map("harvest_order_status_history")
+}
+
+model HarvestPayment {
+  id      String       @id @default(uuid())
+  orderId String       @unique
+  order   HarvestOrder @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  userId  String
+  user    User         @relation(fields: [userId], references: [id])
+
+  razorpayOrderId   String  @unique
+  razorpayPaymentId String?
+  razorpaySignature String?
+
+  amount        Decimal       @db.Decimal(12, 2)
+  currency      String        @default("INR")
+  status        PaymentStatus @default(CREATED)
+  method        String?
+  failureReason String?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([userId])
+  @@index([razorpayOrderId])
+  @@map("harvest_payments")
 }
 
 // ---------------------------------------------------------------------------
