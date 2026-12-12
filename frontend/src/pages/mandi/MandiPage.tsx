@@ -29,6 +29,8 @@ function unwrapMeta(res: any): any {
   return null
 }
 
+const isUuid = (v: string) => /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(v)
+
 export default function MandiPage() {
   const { t, language } = useLanguage()
   const [states, setStates] = useState<string[]>([])
@@ -113,6 +115,7 @@ export default function MandiPage() {
     if (state) params.state = state
     if (district) params.district = district
     params.mandiId = mandiId
+    if (cropId && isUuid(cropId)) params.cropId = cropId
     if (exactDate) params.exactDate = exactDate
 
     setLoading(true)
@@ -131,7 +134,7 @@ export default function MandiPage() {
             const dbCrop = crops.find(c => c.name.toLowerCase() === (name as string).toLowerCase());
             return dbCrop || { id: name as string, name: name as string };
           });
-          setAvailableCrops(avail);
+          if (!cropId) setAvailableCrops(avail);
 
           const meta = unwrapMeta(res)
           if (meta && meta.totalPages > 1) {
@@ -145,7 +148,7 @@ export default function MandiPage() {
     }, 300)
 
     return () => clearTimeout(timer)
-  }, [mandiId, exactDate, crops, state, district]) // eslint-disable-line react-hooks/exhaustive-deps
+  }, [mandiId, exactDate, crops, state, district, cropId]) // eslint-disable-line react-hooks/exhaustive-deps
 
   // 5. Load more prices (infinite scroll)
   const loadMore = useCallback(() => {
@@ -156,7 +159,7 @@ export default function MandiPage() {
     if (state) params.state = state
     if (district) params.district = district
     params.mandiId = mandiId
-    if (cropId) params.cropId = cropId
+    if (cropId && isUuid(cropId)) params.cropId = cropId
     if (exactDate) params.exactDate = exactDate
 
     setLoadingMore(true)

@@ -89,8 +89,65 @@ function parseIndianDateProxy(value: string): Date {
   return Number.isNaN(date.getTime()) ? new Date() : date;
 }
 
+/** Parses yyyy-mm-dd into a UTC date (matches the @db.Date column). */
+function parseExactDate(value?: string): Date | null {
+  if (!value) return null;
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value.trim());
+  if (!match) return null;
+  const d = new Date(Date.UTC(Number(match[1]), Number(match[2]) - 1, Number(match[3])));
+  return Number.isNaN(d.getTime()) ? null : d;
+}
+
+/**
+ * Local DB is the source of truth for a selected mandi (the daily cron fills
+ * it). Returns the latest price per crop (or every row for an exact date).
+ * Returns null when the DB has nothing so the caller can try the live API.
+ */
+async function listPricesFromDbForMandi(query: PriceQuery) {
+  const { page, limit, skip, take } = parsePagination(query);
+  const exact = parseExactDate(query.exactDate);
+
+  const where: Prisma.MandiPriceWhereInput = { mandiId: query.mandiId, modalPrice: { gt: 0 } };
+  if (query.cropId) where.cropId = query.cropId;
+  if (exact) where.priceDate = exact;
+  else if (query.fromDate || query.toDate) {
+    where.priceDate = {};
+    if (query.fromDate) where.priceDate.gte = query.fromDate;
+    if (query.toDate) where.priceDate.lte = query.toDate;
+  }
+
+  const include = {
+    mandi: { select: { id: true, name: true, state: true, district: true } },
+    crop: { select: { id: true, name: true, unit: true } },
+  } as const;
+
+  if (exact) {
+    const [items, totalItems] = await Promise.all([
+      prisma.mandiPrice.findMany({ where, include, orderBy: [{ crop: { name: 'asc' } }, { variety: 'asc' }], skip, take }),
+      prisma.mandiPrice.count({ where }),
+    ]);
+    return items.length ? { items, meta: buildPaginationMeta(page, limit, totalItems) } : null;
+  }
+
+  // Latest row per crop, newest first.
+  const rows = await prisma.mandiPrice.findMany({
+    where,
+    include,
+    distinct: ['cropId'],
+    orderBy: { priceDate: 'desc' },
+  });
+  if (rows.length === 0) return null;
+  rows.sort((a, b) => a.crop.name.localeCompare(b.crop.name));
+  return { items: rows.slice(skip, skip + take), meta: buildPaginationMeta(page, limit, rows.length) };
+}
+
 export async function listPrices(query: PriceQuery) {
   const { page, limit, skip, take } = parsePagination(query);
+
+  if (query.mandiId) {
+    const fromDb = await listPricesFromDbForMandi(query);
+    if (fromDb) return fromDb;
+  }
 
   if (env.dataGovIn.apiKey && env.dataGovIn.resourceId) {
     // data.gov.in is slow/flaky (and often blocks cloud IPs). Any failure here
@@ -234,7 +291,10 @@ export async function listPrices(query: PriceQuery) {
     if (query.state) where.mandi.state = query.state;
     if (query.district) where.mandi.district = query.district;
   }
-  if (query.fromDate || query.toDate) {
+  const exactFallback = parseExactDate(query.exactDate);
+  if (exactFallback) {
+    where.priceDate = exactFallback;
+  } else if (query.fromDate || query.toDate) {
     where.priceDate = {};
     if (query.fromDate) where.priceDate.gte = query.fromDate;
     if (query.toDate) where.priceDate.lte = query.toDate;
