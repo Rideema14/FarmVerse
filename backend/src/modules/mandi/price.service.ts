@@ -29,7 +29,19 @@ export async function createPriceEntry(data: PriceEntryInput) {
   ]);
   if (!mandi) throw ApiError.badRequest('mandiId does not exist.');
   if (!crop) throw ApiError.badRequest('cropId does not exist.');
-  if (data.minPrice > data.maxPrice) throw ApiError.badRequest('minPrice cannot be greater than maxPrice.');
+  if (
+    !Number.isFinite(data.minPrice) ||
+    !Number.isFinite(data.maxPrice) ||
+    !Number.isFinite(data.modalPrice) ||
+    data.minPrice <= 0 ||
+    data.maxPrice <= 0 ||
+    data.modalPrice <= 0
+  ) {
+    throw ApiError.badRequest('Prices must be valid positive numbers.');
+  }
+  if (data.minPrice > data.maxPrice) {
+    throw ApiError.badRequest('minPrice cannot be greater than maxPrice.');
+  }
 
   const price = await upsertOnePrice(data, 'ADMIN');
   await checkAlertsForPrice(price);
@@ -64,8 +76,21 @@ export async function bulkUpsertPriceEntries(entries: PriceEntryInput[], source:
       result.skipped.push({ mandiId: entry.mandiId, cropId: entry.cropId, priceDate: entry.priceDate, reason: 'cropId not found' });
       continue;
     }
-    if (entry.minPrice > entry.maxPrice) {
-      result.skipped.push({ mandiId: entry.mandiId, cropId: entry.cropId, priceDate: entry.priceDate, reason: 'minPrice > maxPrice' });
+    if (
+      !Number.isFinite(entry.minPrice) ||
+      !Number.isFinite(entry.maxPrice) ||
+      !Number.isFinite(entry.modalPrice) ||
+      entry.minPrice <= 0 ||
+      entry.maxPrice <= 0 ||
+      entry.modalPrice <= 0 ||
+      entry.minPrice > entry.maxPrice
+    ) {
+      result.skipped.push({
+        mandiId: entry.mandiId,
+        cropId: entry.cropId,
+        priceDate: entry.priceDate,
+        reason: 'Invalid price values',
+      });
       continue;
     }
 
@@ -81,12 +106,26 @@ export async function bulkUpsertPriceEntries(entries: PriceEntryInput[], source:
 
 import { env } from '../../config/env';
 
-function parseIndianDateProxy(value: string): Date {
+function parseIndianDateProxy(value: string): Date | null {
   const match = /^(\d{2})\/(\d{2})\/(\d{4})$/.exec(value.trim());
-  if (!match) return new Date();
+  if (!match) return null;
+
   const [, dd, mm, yyyy] = match;
-  const date = new Date(Date.UTC(Number(yyyy), Number(mm) - 1, Number(dd)));
-  return Number.isNaN(date.getTime()) ? new Date() : date;
+  const day = Number(dd);
+  const month = Number(mm);
+  const year = Number(yyyy);
+  const date = new Date(Date.UTC(year, month - 1, day));
+
+  if (
+    Number.isNaN(date.getTime()) ||
+    date.getUTCDate() !== day ||
+    date.getUTCMonth() !== month - 1 ||
+    date.getUTCFullYear() !== year
+  ) {
+    return null;
+  }
+
+  return date;
 }
 
 /** Parses yyyy-mm-dd into a UTC date (matches the @db.Date column). */
@@ -94,8 +133,20 @@ function parseExactDate(value?: string): Date | null {
   if (!value) return null;
   const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value.trim());
   if (!match) return null;
-  const d = new Date(Date.UTC(Number(match[1]), Number(match[2]) - 1, Number(match[3])));
-  return Number.isNaN(d.getTime()) ? null : d;
+  const year = Number(match[1]);
+  const month = Number(match[2]);
+  const day = Number(match[3]);
+  const d = new Date(Date.UTC(year, month - 1, day));
+
+  if (
+    Number.isNaN(d.getTime()) ||
+    d.getUTCDate() !== day ||
+    d.getUTCMonth() !== month - 1 ||
+    d.getUTCFullYear() !== year
+  ) {
+    return null;
+  }
+  return d;
 }
 
 /**
@@ -151,7 +202,7 @@ export async function listPrices(query: PriceQuery) {
 
   if (env.dataGovIn.apiKey && env.dataGovIn.resourceId) {
     // data.gov.in is slow/flaky (and often blocks cloud IPs). Any failure here
-    // must NOT become a 500 for the user — fall through to the local DB below.
+    // must NOT become a 500 for the user G   fall through to the local DB below.
     try {
     let state = query.state;
     let district = query.district;
@@ -227,14 +278,15 @@ export async function listPrices(query: PriceQuery) {
       const stateName = String(record.State ?? record.state ?? '').trim();
       const districtName = String(record.District ?? record.district ?? '').trim();
       const arrivalDate = record.Arrival_Date ?? record.arrival_date;
+      const priceDate =
+        typeof arrivalDate === 'string' ? parseIndianDateProxy(arrivalDate) : null;
 
       if (
         !commodity ||
         !market ||
         !stateName ||
         !districtName ||
-        typeof arrivalDate !== 'string' ||
-        !arrivalDate.trim()
+        !priceDate
       ) {
         continue;
       }
@@ -249,7 +301,7 @@ export async function listPrices(query: PriceQuery) {
         cropId: query.cropId || 'unknown',
         variety: String(record.Variety ?? record.variety ?? 'Other'),
         ...prices,
-        priceDate: parseIndianDateProxy(arrivalDate),
+        priceDate,
         source: 'EXTERNAL_API',
         mandi: {
           id: query.mandiId || 'unknown',
@@ -317,7 +369,7 @@ export async function listPrices(query: PriceQuery) {
   return { items, meta: buildPaginationMeta(page, limit, totalItems) };
 }
 
-/** Ordered time series for a crop-mandi pair — feeds a line/trend chart on the frontend. */
+/** Ordered time series for a crop-mandi pair G   feeds a line/trend chart on the frontend. */
 export async function getPriceHistory({ cropId, mandiId, days }: PriceHistoryQuery) {
   const [crop, mandi] = await Promise.all([
     prisma.crop.findUnique({ where: { id: cropId } }),

@@ -2,7 +2,8 @@ import { after, describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import prisma from '../../src/config/prisma';
 import { submitShipment } from '../../src/modules/order/shipment.service';
-import { listShipments, flagShipmentForReview } from '../../src/modules/admin/admin.service';
+import { getOrderAdminDetail, listAllOrders } from '../../src/modules/admin/admin.service';
+import { updateStatus } from '../../src/modules/order/order.service';
 import { createUser, createCategory, createProduct, createAddress, createOrder, cleanup } from '../helpers/fixtures';
 
 const orderIds: string[] = [];
@@ -32,49 +33,25 @@ async function setupOrder() {
   return { buyer, seller, admin, product, order };
 }
 
-describe('AWB verification when the tracking provider is unavailable (requirement #16)', () => {
-  it('accepts the AWB submission but leaves it unverified and flagged, instead of hard-failing (with no TRACKINGMORE_API_KEY / TRACKING_SIMULATE configured)', async () => {
-    if (process.env.TRACKING_SIMULATE === 'true' || process.env.TRACKINGMORE_API_KEY) {
-      console.log('  (skipping — this test specifically needs NO tracking provider configured)');
-      return;
-    }
-    const { seller, order } = await setupOrder();
-    const updated = await submitShipment(order.id, seller, { carrierCode: 'DTDC', awb: 'DTDC4443332221' });
-
-    assert.equal(updated.shipment?.verified, false, 'must not be marked verified when the provider could not be reached');
-    assert.equal(updated.shipment?.status, 'AWB_SUBMITTED', 'must stay at AWB_SUBMITTED, not silently advance');
-    assert.equal(updated.shipment?.flaggedForReview, true, 'must be flagged so an admin knows verification is pending');
-    // The order itself still advances to CONFIRMED — the seller did their
-    // one job (submit the AWB); it's the *shipment*'s verified flag that
-    // stays false, not the whole order stuck at PENDING.
-    assert.equal(updated.status, 'CONFIRMED');
-  });
-});
-
-describe('admin.service — shipment management (requirement #10)', () => {
-  it('lists a submitted shipment with the order/seller/courier fields the admin dashboard needs', async () => {
-    const { seller, order } = await setupOrder();
+describe('admin order management', () => {
+  it('lists submitted shipments and exposes details while order status is managed manually', async () => {
+    const { seller, admin, order } = await setupOrder();
     await submitShipment(order.id, seller, { carrierCode: 'DTDC', awb: 'DTDC7778889990' });
 
-    const { items } = await listShipments({ search: order.orderNumber });
+    const { items, meta } = await listAllOrders({ search: 'DTDC7778889990' });
     assert.equal(items.length, 1);
-    const item = items[0];
-    assert.equal(item.awb, 'DTDC7778889990');
-    assert.equal(item.order.orderNumber, order.orderNumber);
-    assert.equal(item.order.user.id, (await prisma.order.findUniqueOrThrow({ where: { id: order.id } })).userId);
-    assert.ok(item.seller);
-  });
+    assert.equal(items[0].shipment?.awb, 'DTDC7778889990');
+    assert.equal(items[0].orderNumber, order.orderNumber);
+    assert.equal(items[0].sellers.some((entry) => entry.id === seller.id), true);
+    assert.equal(meta.totalItems, 1);
 
-  it('flagging a shipment sets flaggedForReview + riskNote without touching status/events (requirement #10)', async () => {
-    const { seller, admin, order } = await setupOrder();
-    const shipmentAfterSubmit = (await submitShipment(order.id, seller, { carrierCode: 'DTDC', awb: 'DTDC1112223334' })).shipment!;
+    const updated = await updateStatus(order.id, admin, { status: 'OUT_FOR_DELIVERY', note: 'Courier handoff confirmed.' });
+    assert.equal(updated.status, 'OUT_FOR_DELIVERY');
 
-    const flagged = await flagShipmentForReview(order.id, admin, { note: 'Buyer called in confused about delivery timeline.' });
-
-    assert.equal(flagged.flaggedForReview, true);
-    assert.ok(flagged.riskNote?.includes('confused about delivery timeline'));
-    // The admin flag action must never be able to alter the courier-derived
-    // status — it should be exactly what submitShipment left it at.
-    assert.equal(flagged.status, shipmentAfterSubmit.status);
+    const detail = await getOrderAdminDetail(order.id);
+    assert.equal(detail.order.shipment?.awb, 'DTDC7778889990');
+    assert.equal(detail.order.status, 'OUT_FOR_DELIVERY');
+    assert.ok(detail.auditLog.some((entry) => entry.action === 'SELLER_SUBMITTED_AWB'));
+    assert.ok(detail.auditLog.some((entry) => entry.action === 'ADMIN_OVERRODE_ORDER_STATUS'));
   });
 });

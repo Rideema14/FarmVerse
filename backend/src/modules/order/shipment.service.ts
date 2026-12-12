@@ -50,6 +50,9 @@ export async function submitShipment(idOrNumber: string, user: User, input: Subm
 
   const courier = getCourier(input.carrierCode);
   if (!courier) throw ApiError.badRequest('Unsupported courier selected.');
+  if (input.carrierCode === 'OTHER' && !input.carrierName?.trim()) {
+    throw ApiError.badRequest('Please provide the courier name when selecting Other.');
+  }
 
   const normalizedAwb = normalizeAwb(input.awb);
   const validation = validateAwbFormat(input.carrierCode, normalizedAwb);

@@ -62,17 +62,27 @@ describe('dispute.service.createDispute — requirement #9', () => {
     assert.equal(updatedOrder.status, 'DISPUTED', 'order must be taken out of DELIVERED while the dispute is open');
   });
 
-  it('does not delete or alter any prior shipment events when a dispute is opened', async () => {
+  it('preserves earlier audit-log entries and appends the dispute action', async () => {
     const { buyer, order } = await setupOrder('DELIVERED');
-    await prisma.shipmentEvent.create({
-      data: { orderId: order.id, status: 'Delivered', description: 'Delivered to recipient', eventTime: new Date(), source: 'TRACKING_API' },
+    const priorAudit = await prisma.shipmentAuditLog.create({
+      data: {
+        orderId: order.id,
+        action: 'ADMIN_MARKED_DELIVERED',
+        source: 'ADMIN',
+        previousState: 'OUT_FOR_DELIVERY',
+        newState: 'DELIVERED',
+        metadata: { note: 'Delivery confirmed manually.' },
+      },
     });
-    const eventsBefore = await prisma.shipmentEvent.count({ where: { orderId: order.id } });
 
     await createDispute(order.id, buyer, { reason: 'Item damaged' });
 
-    const eventsAfter = await prisma.shipmentEvent.count({ where: { orderId: order.id } });
-    assert.equal(eventsAfter, eventsBefore, 'shipment evidence must be preserved untouched');
+    const auditLog = await prisma.shipmentAuditLog.findMany({ where: { orderId: order.id }, orderBy: { createdAt: 'asc' } });
+    const preservedAudit = auditLog.find((entry) => entry.id === priorAudit.id);
+    assert.ok(preservedAudit);
+    assert.equal(preservedAudit.action, 'ADMIN_MARKED_DELIVERED');
+    assert.deepEqual(preservedAudit.metadata, { note: 'Delivery confirmed manually.' });
+    assert.ok(auditLog.some((entry) => entry.action === 'CUSTOMER_CREATED_DISPUTE'));
   });
 
   it('rejects opening a second dispute while one is already open', async () => {

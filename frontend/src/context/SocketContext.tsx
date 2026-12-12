@@ -1,7 +1,7 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from 'react'
 import { io, Socket } from 'socket.io-client'
 import { useAuth } from '@/context/AuthContext'
-import { getAccessToken } from '@/services/api'
+import { API_BASE_URL, getAccessToken } from '@/services/api'
 
 interface SocketContextValue {
   socket: Socket | null
@@ -31,7 +31,11 @@ export function SocketProvider({ children }: { children: ReactNode }) {
 
     // Connect to the backend — IMPORTANT: Socket.IO needs the server root,
     // NOT the /api/v1 path that the REST API uses.
-    const socketUrl = import.meta.env.VITE_SOCKET_URL || 'http://localhost:5000'
+    const socketUrl =
+      import.meta.env.VITE_SOCKET_URL?.trim() ||
+      (/^https?:\/\//i.test(API_BASE_URL)
+        ? new URL(API_BASE_URL).origin
+        : 'http://localhost:5000')
     console.log('[Socket] Connecting to', socketUrl)
 
     const newSocket = io(socketUrl, {

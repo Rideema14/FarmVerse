@@ -36,8 +36,18 @@ describe('isPlausibleAwbFormat', () => {
     assert.equal(isPlausibleAwbFormat('DTDC1234567890'), true);
   });
 
+  it('accepts lowercase alphanumeric AWBs without changing normalization behavior', () => {
+    assert.equal(isPlausibleAwbFormat('dtdc1234567890'), true);
+    assert.equal(normalizeAwb('  abc 123 def  '), 'ABC123DEF');
+  });
+
   it('accepts hyphens (some carriers use dashed docket numbers)', () => {
     assert.equal(isPlausibleAwbFormat('DL-2026-998877'), true);
+  });
+
+  it('preserves carrier-specific validation when a carrier is supplied', () => {
+    assert.equal(isPlausibleAwbFormat('DTDC', 'DTDC123456'), true);
+    assert.equal(isPlausibleAwbFormat('DELHIVERY', 'DTDC123456'), false);
   });
 });
 

@@ -15,12 +15,50 @@ import axios, { AxiosError } from 'axios'
  */
 function resolveBaseUrl(): string {
   const raw = (import.meta.env.VITE_API_BASE_URL || '').trim().replace(/\/+$/, '')
-  if (!raw) return '/api/v1'
-  return /\/api\/v\d+$/.test(raw) ? raw : `${raw}/api/v1`
+  if (!raw) {
+    if (import.meta.env.PROD) {
+      throw new Error('VITE_API_BASE_URL must be configured for production deployments.')
+    }
+    return '/api/v1'
+  }
+
+  if (/\/api\/v\d+$/i.test(raw) && !/\/api\/v1$/i.test(raw)) {
+    throw new Error('VITE_API_BASE_URL must use the backend /api/v1 prefix.')
+  }
+
+  const baseUrl = /\/api\/v1$/i.test(raw) ? raw : `${raw}/api/v1`
+
+  if (import.meta.env.PROD) {
+    let url: URL
+    try {
+      url = new URL(baseUrl)
+    } catch {
+      throw new Error('VITE_API_BASE_URL must be an absolute backend URL in production.')
+    }
+
+    const secureFrontend =
+      typeof window !== 'undefined' && window.location.protocol === 'https:'
+    const loopbackBackend = ['localhost', '127.0.0.1', '[::1]'].includes(url.hostname)
+
+    if (
+      !url.pathname.endsWith('/api/v1') ||
+      url.search ||
+      url.hash ||
+      url.username ||
+      url.password ||
+      (secureFrontend && (url.protocol !== 'https:' || loopbackBackend))
+    ) {
+      throw new Error('VITE_API_BASE_URL must be a valid backend URL ending in /api/v1 without credentials or query parameters.')
+    }
+  }
+
+  return baseUrl
 }
 
+export const API_BASE_URL = resolveBaseUrl()
+
 export const api = axios.create({
-  baseURL: resolveBaseUrl(),
+  baseURL: API_BASE_URL,
   timeout: 60_000,
   headers: {
     'Content-Type': 'application/json',

@@ -98,10 +98,8 @@ export async function createOrder(
 
 /** Deletes everything created for one test's fixtures, given the ids collected along the way. Call in a `finally` / `after` block. */
 export async function cleanup(ids: { orderIds?: string[]; productIds?: string[]; categoryIds?: string[]; userIds?: string[] }) {
-  // Children before parents. Shipment/ShipmentEvent/Dispute/ShipmentAuditLog
-  // cascade-delete with their order (or, for audit logs, are intentionally
-  // orphan-safe — see schema.prisma) so deleting the order is enough for
-  // those; OrderItem/Payment also cascade with the order.
+  // Shipment, Dispute, OrderItem, and Payment rows cascade-delete with the
+  // order. ShipmentAuditLog rows are intentionally orphan-safe.
   if (ids.orderIds?.length) await prisma.order.deleteMany({ where: { id: { in: ids.orderIds } } });
   if (ids.productIds?.length) await prisma.product.deleteMany({ where: { id: { in: ids.productIds } } });
   if (ids.categoryIds?.length) await prisma.category.deleteMany({ where: { id: { in: ids.categoryIds } } });

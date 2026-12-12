@@ -1,17 +1,19 @@
+
 /**
  * Shipment tracking compatibility service.
  *
- * The current application intentionally does NOT use an automatic third-party
- * tracking provider. Shipment state is recorded by the seller and delivery
- * state is verified manually by an admin.
- *
- * This file is kept as a compatibility layer for older imports/tests. It
- * contains only pure AWB/tracking-link helpers and a safe syncTracking()
- * function; it does not require any tracking-related Prisma fields or env vars.
+ * The application uses seller-recorded shipment updates and manual admin
+ * verification. This compatibility layer provides AWB helpers and a safe
+ * syncTracking() function without automatic third-party tracking.
  */
 
 import { createHmac } from 'node:crypto';
-import { getCourier, getCourierTrackingLink, normalizeAwb as normalizeCourierAwb } from './courier.config';
+import {
+  getCourier,
+  getCourierTrackingLink,
+  normalizeAwb as normalizeCourierAwb,
+  validateAwbFormat,
+} from './courier.config';
 import prisma from '../../config/prisma';
 
 export const CARRIER_CODES = [
@@ -28,20 +30,24 @@ export const CARRIER_CODES = [
 
 export type CarrierCode = (typeof CARRIER_CODES)[number];
 
-export function normalizeAwb(awb: string): string {
+export function normalizeAwb(awb?: string): string {
+  if (typeof awb !== 'string') return '';
   return normalizeCourierAwb(awb);
 }
 
-export function isPlausibleAwbFormat(carrierCode: string, awb: string): boolean {
+export function isPlausibleAwbFormat(
+  carrierCodeOrAwb: string,
+  awb?: string,
+): boolean {
+  // Legacy one-argument usage: validate the general AWB shape.
+  if (awb === undefined) {
+    return /^[A-Za-z0-9-]{6,40}$/.test(carrierCodeOrAwb);
+  }
+
   const normalized = normalizeAwb(awb);
   if (!normalized) return false;
 
-  const courier = getCourier(carrierCode);
-  if (!courier) return false;
-
-  // courier.config.ts remains the single source of truth for supported AWBs.
-  // If a carrier has a validator, use it through the existing public helper.
-  return normalized.length >= 4 && normalized.length <= 40;
+  return validateAwbFormat(carrierCodeOrAwb, normalized).valid;
 }
 
 export function getCarrier(carrierCode: string) {
@@ -55,13 +61,7 @@ export function getTrackingUrl(carrierCode: string, awb: string): string {
 
 /**
  * Compatibility entry point for old callers.
- *
- * Automatic courier synchronization was removed from the current product
- * architecture. Therefore this function deliberately performs no automatic
- * order-status mutation and simply returns the current shipment/order data.
- *
- * This makes old imports safe without reintroducing the deleted provider
- * integration or requiring removed Prisma models/fields.
+ * Does not perform automatic tracking or mutate order status.
  */
 export async function syncTracking(orderId: string) {
   return prisma.order.findUnique({
@@ -71,9 +71,8 @@ export async function syncTracking(orderId: string) {
 }
 
 /**
- * Kept for legacy webhook callers. The current application does not consume
- * tracking-provider webhooks, so an invalid/missing signature is rejected and
- * no database action is performed.
+ * Legacy webhook compatibility.
+ * Webhooks are not consumed by the current application.
  */
 export function verifyTrackingMoreWebhookSignature(input: {
   timeStr?: string;
@@ -81,22 +80,28 @@ export function verifyTrackingMoreWebhookSignature(input: {
   payload?: string;
 }): boolean {
   const secret = process.env.TRACKINGMORE_WEBHOOK_SECRET;
-  if (!secret || !input.timeStr || !input.signature) return false;
+
+  if (!secret || !input.timeStr || !input.signature) {
+    return false;
+  }
 
   const payload = input.payload ?? '';
+
   const expected = createHmac('sha256', secret)
     .update(`${input.timeStr}${payload}`)
     .digest('hex');
 
-  return expected.length === input.signature.length &&
-    timingSafeEqual(expected, input.signature);
+  return timingSafeEqual(expected, input.signature);
 }
 
 function timingSafeEqual(a: string, b: string): boolean {
   if (a.length !== b.length) return false;
+
   let diff = 0;
+
   for (let i = 0; i < a.length; i += 1) {
     diff |= a.charCodeAt(i) ^ b.charCodeAt(i);
   }
+
   return diff === 0;
 }

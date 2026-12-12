@@ -18,12 +18,12 @@ mock data directly in the final version — they call a service method, which
 today resolves mock data via `simulateRequest()` and later will call the
 shared Axios client `api` from `src/services/api.ts`.
 
-**To connect a real endpoint:** open the relevant service file, replace the
-mock branch with `return (await api.get('/products')).data` (or `post`,
-etc.), matching the response shape to the TypeScript type. No component code
-needs to change as long as the resolved shape matches the type.
-
-Base URL comes from `VITE_API_BASE_URL` (see `.env.example`).
+Feature services make requests through the shared Axios client in
+`src/services/api.ts`. `VITE_API_BASE_URL` must be set to the backend URL;
+the client adds `/api/v1` when only the backend origin is provided. Vercel
+deployments must configure this variable with the public backend URL ending
+in `/api/v1`. `VITE_SOCKET_URL` is optional and defaults to the API URL's
+origin for Socket.IO.
 
 Auth: the Axios instance (`src/services/api.ts`) already attaches
 `Authorization: Bearer <token>` from `localStorage['aandata.authToken']` on

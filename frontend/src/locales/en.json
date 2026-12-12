@@ -14,6 +14,7 @@
     "orders": "Orders",
     "weather": "Weather",
     "notifications": "Notifications",
+    "seeds": "Seed Store",
     "land": "Land",
     "machinery": "Machinery",
     "sellerDashboard": "Seller Dashboard",
@@ -402,7 +403,21 @@
     "highestRated": "Highest Rated",
     "noMachineryFound": "No machinery found",
     "noMachineryHint": "Try a different search or category.",
-    "couldNotLoad": "Could not load machinery listings. Please try again."
+    "couldNotLoad": "Could not load machinery listings. Please try again.",
+    "directVerifiedRentals": "Directly verified rentals",
+    "myRentals": "My rentals",
+    "rentEquipment": "Rent equipment",
+    "titleHighlight": "Machinery"
+  },
+  "seeds": {
+    "title": "Seed Store",
+    "subtitle": "Certified seeds from verified sellers",
+    "aiAdvisorBanner": "Not sure which seeds to buy? Ask the AI Seed Advisor",
+    "openAdvisor": "Open advisor",
+    "addToSeedCart": "Add to seed cart",
+    "outOfStock": "Out of stock",
+    "noSeedsYet": "No seeds are available yet. Check back soon.",
+    "hint": "Tap a seed to see its details. Tap Add to put it in your cart."
   },
   "aiHome": {
     "title": "FarmVerse Krishi AI",
@@ -1035,6 +1050,43 @@
     "overRange": "over {range}",
     "noData": "No data for this range.",
     "priceLabel": "Price"
+  },
+  "seedDetails": {
+    "backToSeeds": "Back to Seed Store",
+    "seedNotFound": "Seed not found.",
+    "soldBy": "Sold by {name}",
+    "reviewsCount": "({count} reviews)",
+    "outOfStock": "Out of stock",
+    "brand": "Brand",
+    "variety": "Variety",
+    "sowingSeason": "Sowing season",
+    "germinationRate": "Germination rate",
+    "addToCartNotice": "Tap the button below to add these seeds to your cart.",
+    "addedToCart": "Added to cart",
+    "addToCart": "Add to cart"
+  },
+  "seedCart": {
+    "title": "Seed Cart",
+    "subtitle": "Review your seeds below. Choose an address, then place your order to buy.",
+    "orderPlacedTitle": "Seed order placed!",
+    "orderNumber": "Order #{id}",
+    "continueShopping": "Continue shopping",
+    "viewSeedOrders": "View seed orders",
+    "emptyCart": "Your seed cart is empty",
+    "browseStore": "Browse Seed Store",
+    "deliverTo": "Delivery address",
+    "noSavedAddress": "No saved address.",
+    "addOne": "Add an address",
+    "beforeCheckout": "before checkout.",
+    "total": "Total",
+    "placeOrderButton": "Place seed order — {amount}",
+    "remove": "Remove"
+  },
+  "seedOrders": {
+    "title": "Seed Orders",
+    "emptyTitle": "No seed orders yet",
+    "browseStore": "Browse Seed Store",
+    "orderPlaced": "Order placed"
   },
   "voiceAssistant": {
     "tapToTalk": "Tap the mic to start talking",

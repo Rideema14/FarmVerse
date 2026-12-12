@@ -3,7 +3,6 @@ import assert from 'node:assert/strict';
 import prisma from '../../src/config/prisma';
 import ApiError from '../../src/common/utils/ApiError';
 import { submitShipment, getShipmentForOrder } from '../../src/modules/order/shipment.service';
-import { syncTracking } from '../../src/modules/order/tracking.service';
 import { createUser, createCategory, createProduct, createAddress, createOrder, cleanup } from '../helpers/fixtures';
 
 const orderIds: string[] = [];
@@ -88,27 +87,21 @@ describe('shipment.service.submitShipment — authorization (requirement #13)', 
   });
 });
 
-describe('shipment.service.submitShipment — happy path (TRACKING_SIMULATE=true)', () => {
-  it('accepts a well-formed AWB, verifies it, and advances the order to CONFIRMED', async () => {
-    if (process.env.TRACKING_SIMULATE !== 'true') {
-      console.log('  (skipping — requires TRACKING_SIMULATE=true in the test environment)');
-      return;
-    }
+describe('shipment.service.submitShipment — manual-only workflow', () => {
+  it('accepts a valid AWB without a tracking provider, creates a shipment, and advances the order to SHIPPED', async () => {
     const { seller, order } = await setupOrder();
     const updated = await submitShipment(order.id, seller, { carrierCode: 'DTDC', awb: 'DTDC9988776655' });
 
-    assert.equal(updated.status, 'CONFIRMED');
+    assert.equal(updated.status, 'SHIPPED');
     assert.ok(updated.shipment);
-    assert.equal(updated.shipment?.verified, true);
-    assert.equal(updated.shipment?.status, 'AWB_VERIFIED');
+    assert.equal(updated.shipment?.orderId, order.id);
+    assert.equal(updated.shipment?.sellerId, seller.id);
+    assert.equal(updated.shipment?.carrierCode, 'DTDC');
     assert.equal(updated.shipment?.awb, 'DTDC9988776655');
+    assert.equal(updated.shipment?.normalizedAwb, 'DTDC9988776655');
   });
 
-  it('rejects resubmitting a different AWB once the shipment is already verified', async () => {
-    if (process.env.TRACKING_SIMULATE !== 'true') {
-      console.log('  (skipping — requires TRACKING_SIMULATE=true in the test environment)');
-      return;
-    }
+  it('does not allow a second shipment submission', async () => {
     const { seller, order } = await setupOrder();
     await submitShipment(order.id, seller, { carrierCode: 'DTDC', awb: 'DTDC1111111111' });
     await assert.rejects(
@@ -120,59 +113,25 @@ describe('shipment.service.submitShipment — happy path (TRACKING_SIMULATE=true
 
 describe('shipment.service.submitShipment — duplicate AWB (requirement #3)', () => {
   it('rejects an AWB already attached to another active order with the same carrier', async () => {
-    if (process.env.TRACKING_SIMULATE !== 'true') {
-      console.log('  (skipping — requires TRACKING_SIMULATE=true in the test environment)');
-      return;
-    }
     const first = await setupOrder();
     const second = await setupOrder();
-    await submitShipment(first.order.id, first.seller, { carrierCode: 'DELHIVERY', awb: 'DUPLICATE-AWB-001' });
+    await submitShipment(first.order.id, first.seller, { carrierCode: 'DELHIVERY', awb: '123456789012' });
 
     await assert.rejects(
-      () => submitShipment(second.order.id, second.seller, { carrierCode: 'DELHIVERY', awb: 'DUPLICATE-AWB-001' }),
+      () => submitShipment(second.order.id, second.seller, { carrierCode: 'DELHIVERY', awb: '123456789012' }),
       (err: unknown) => err instanceof ApiError && err.statusCode === 409,
     );
   });
 });
 
-describe('tracking sync — courier is the only source of pickup/delivery (requirement #4/#5/#6)', () => {
-  it('never lets the order reach DELIVERED without going through syncTracking (i.e. without a real courier event)', async () => {
-    if (process.env.TRACKING_SIMULATE !== 'true') {
-      console.log('  (skipping — requires TRACKING_SIMULATE=true in the test environment)');
-      return;
-    }
-    const { seller, order } = await setupOrder();
+describe('shipment retrieval', () => {
+  it('returns the seller-submitted shipment to an authorized buyer', async () => {
+    const { buyer, seller, order } = await setupOrder();
     await submitShipment(order.id, seller, { carrierCode: 'DTDC', awb: 'DTDC5556667778' });
 
-    const beforeSync = await prisma.order.findUniqueOrThrow({ where: { id: order.id }, include: { shipment: true } });
-    assert.notEqual(beforeSync.status, 'DELIVERED');
-    assert.equal(beforeSync.shipment?.deliveredAt, null);
-
-    // Advance simulated time far enough past AWB verification that every
-    // step of the simulation timeline (including "Delivered") has fired,
-    // then let syncTracking pick it up — exactly like the cron would.
-    await prisma.shipment.update({ where: { orderId: order.id }, data: { createdAt: new Date(Date.now() - 60 * 60 * 1000) } });
-    await syncTracking(order.id);
-
-    const afterSync = await prisma.order.findUniqueOrThrow({ where: { id: order.id }, include: { shipment: { include: { events: true } } } });
-    assert.equal(afterSync.status, 'DELIVERED');
-    assert.equal(afterSync.shipment?.status, 'DELIVERED');
-    assert.ok(afterSync.shipment?.deliveredAt, 'deliveredAt must be set by the courier sync, never by the seller');
-    assert.equal(afterSync.shipment?.deliverySource, 'SIMULATION');
-    assert.ok(afterSync.shipment && afterSync.shipment.events.length > 0, 'a full shipment event history must exist');
-  });
-
-  it('is idempotent — running sync twice does not duplicate events', async () => {
-    if (process.env.TRACKING_SIMULATE !== 'true') {
-      console.log('  (skipping — requires TRACKING_SIMULATE=true in the test environment)');
-      return;
-    }
-    const { seller, order } = await setupOrder();
-    await submitShipment(order.id, seller, { carrierCode: 'DTDC', awb: 'DTDC1212121212' });
-    await syncTracking(order.id);
-    const firstCount = await prisma.shipmentEvent.count({ where: { orderId: order.id } });
-    await syncTracking(order.id);
-    const secondCount = await prisma.shipmentEvent.count({ where: { orderId: order.id } });
-    assert.equal(secondCount, firstCount, 'a second sync pass must not create duplicate events');
+    const shipment = await getShipmentForOrder(order.id, buyer);
+    assert.equal(shipment?.orderId, order.id);
+    assert.equal(shipment?.awb, 'DTDC5556667778');
+    assert.equal(shipment?.trackingUrlIsDirect, true);
   });
 });

@@ -26,23 +26,16 @@ npm run prisma:migrate:deploy   # or prisma:migrate for a dev DB
 # Recommended: point DATABASE_URL at a disposable test database, not your
 # real dev data — the integration tests create and delete real rows.
 
-TRACKING_SIMULATE=true \
-TRACKINGMORE_WEBHOOK_SECRET=test-secret@example.com \
 npm test
 ```
 
-Two env vars gate parts of the suite (both optional — the affected tests
-skip themselves with a note if unset, rather than failing):
+Shipment tests use the manual-only workflow: a valid seller-submitted AWB
+creates a shipment record and immediately advances the order to `SHIPPED`.
+There is no tracking provider or simulation setting. A configured
+`TRACKINGMORE_WEBHOOK_SECRET` is only used by legacy signature-helper tests;
+it is not needed for shipment processing.
 
-- `TRACKING_SIMULATE=true` — required for the AWB-verification and
-  tracking-sync tests, since without it they'd need a real TrackingMore API
-  key to verify AWBs against. Simulation mode is the same one
-  `tracking.service.ts` uses for local development.
-- `TRACKINGMORE_WEBHOOK_SECRET=<any value>` — required for the webhook
-  signature tests, which sign a payload with this same value and confirm
-  `verifyTrackingMoreWebhookSignature` accepts it (and rejects tampering).
-
-`npm run test:unit` runs only the fully DB-free subset.
+`npm run test:unit` runs the fully DB-free subset.
 
 ## Why this couldn't be verified end-to-end while writing it
 
