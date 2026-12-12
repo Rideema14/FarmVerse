@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
+import axios from 'axios'
 import { Bell, Heart, History, Loader2, Search } from 'lucide-react'
 import { SelectField } from '@/components/common/FormField'
 import { useMandi } from '@/context/MandiContext'
@@ -40,6 +41,7 @@ export default function MandiPage() {
 
   const [state, setState] = useState('')
   const [district, setDistrict] = useState('')
+  const [marketError, setMarketError] = useState<'invalid-location' | 'load-failed' | null>(null)
   const [mandiId, setMandiId] = useState('')
   const [cropId, setCropId] = useState('')
   const [exactDate, setExactDate] = useState('')
@@ -109,7 +111,18 @@ export default function MandiPage() {
     mandiService.getMarkets({ state, district }, controller.signal).then((res) => {
       if (!controller.signal.aborted) setMandis(unwrapArray(res))
     }).catch((error) => {
-      if (!controller.signal.aborted) console.error(error)
+      if (controller.signal.aborted) return
+      console.error(error)
+      if (axios.isAxiosError(error) && error.response?.status === 400) {
+        setMarketError('invalid-location')
+        setDistrict('')
+        setMandiId('')
+        setPrices([])
+        setAvailableCrops([])
+        setLoading(false)
+      } else {
+        setMarketError('load-failed')
+      }
     })
     return () => controller.abort()
   }, [district, state])
@@ -262,6 +275,7 @@ export default function MandiPage() {
           cancelLoadMore()
           setState(e.target.value)
           setDistrict('')
+          setMarketError(null)
           setDistricts([])
           setMandis([])
           setMandiId('')
@@ -277,6 +291,7 @@ export default function MandiPage() {
         <SelectField id="district" label={t('mandi.districtLabel')} value={district} onChange={(e) => {
           cancelLoadMore()
           setDistrict(e.target.value)
+          setMarketError(null)
           setMandis([])
           setMandiId('')
           setPrices([])
@@ -321,6 +336,16 @@ export default function MandiPage() {
             className="flex h-10 w-full items-center rounded-lg border border-ink-200 bg-white px-3 text-sm text-ink-900 transition-colors focus:border-brand-500 focus:outline-none focus:ring-1 focus:ring-brand-500 disabled:cursor-not-allowed disabled:bg-ink-50 disabled:text-ink-400"
           />
         </div>
+        {marketError === 'invalid-location' && (
+          <p role="alert" className="col-span-full rounded-xl border border-ink-100 bg-surface p-3 text-sm text-danger-500">
+            {t('mandi.invalidLocationCombination')}
+          </p>
+        )}
+        {marketError === 'load-failed' && (
+          <p role="alert" className="col-span-full rounded-xl border border-ink-100 bg-surface p-3 text-sm text-danger-500">
+            {t('mandi.marketLoadFailed')}
+          </p>
+        )}
       </div>
 
       {/* Prompt user to select a mandi if none is selected */}

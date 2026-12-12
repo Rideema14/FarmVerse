@@ -7,6 +7,11 @@ import { env } from '../../config/env';
 /** Maps known Prisma error codes to friendly ApiErrors. */
 function fromPrismaError(err: unknown): ApiError | null {
   if (err instanceof Prisma.PrismaClientKnownRequestError) {
+    logger.error('Prisma database request failed', {
+  code: err.code,
+  meta: err.meta,
+  message: err.message,
+});
     switch (err.code) {
       case 'P1001':
         return ApiError.serviceUnavailable('Database connection timed out or is waking up. Please retry in a few seconds.');

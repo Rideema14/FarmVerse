@@ -491,6 +491,8 @@
     "allCrops": "All Crops",
     "selectMandiPrompt": "Select a State → District → Mandi to view live prices",
     "noPricesFound": "No prices found for the selected filters.",
+    "invalidLocationCombination": "That district doesn't match the selected state. Please choose a district again.",
+    "marketLoadFailed": "Could not load markets. Please try selecting the state and district again.",
     "unknownCrop": "Unknown Crop",
     "unknownMandi": "Unknown Mandi",
     "history": "History",
