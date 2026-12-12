@@ -3,10 +3,7 @@ import prisma from '../../config/prisma';
 import ApiError from '../../common/utils/ApiError';
 import { parsePagination, buildPaginationMeta } from '../../common/utils/pagination';
 import { checkAlertsForPrice } from './alert.service';
-import logger from '../../common/utils/logger';
 import type { PriceEntryInput, PriceQuery, PriceHistoryQuery } from './mandi.validation';
-import { matchesMandiMarketName, normalizeMandiPrices } from './price-normalization';
-import { describeDataGovInError, fetchDataGovInRecords } from './dataGovIn';
 
 async function upsertOnePrice(entry: PriceEntryInput, source: MandiPriceSource): Promise<MandiPrice> {
   return prisma.mandiPrice.upsert({
@@ -105,30 +102,6 @@ export async function bulkUpsertPriceEntries(entries: PriceEntryInput[], source:
   return result;
 }
 
-import { env } from '../../config/env';
-
-function parseIndianDateProxy(value: string): Date | null {
-  const match = /^(\d{2})\/(\d{2})\/(\d{4})$/.exec(value.trim());
-  if (!match) return null;
-
-  const [, dd, mm, yyyy] = match;
-  const day = Number(dd);
-  const month = Number(mm);
-  const year = Number(yyyy);
-  const date = new Date(Date.UTC(year, month - 1, day));
-
-  if (
-    Number.isNaN(date.getTime()) ||
-    date.getUTCDate() !== day ||
-    date.getUTCMonth() !== month - 1 ||
-    date.getUTCFullYear() !== year
-  ) {
-    return null;
-  }
-
-  return date;
-}
-
 /** Parses yyyy-mm-dd into a UTC date (matches the @db.Date column). */
 function parseExactDate(value?: string): Date | null {
   if (!value) return null;
@@ -153,7 +126,8 @@ function parseExactDate(value?: string): Date | null {
 /**
  * Local DB is the source of truth for a selected mandi (the daily cron fills
  * it). Returns the latest price per crop (or every row for an exact date).
- * Returns null when the DB has nothing so the caller can try the live API.
+ * Returns null when the DB has nothing so the caller can apply the
+ * general database query with the remaining filters.
  */
 async function listPricesFromDbForMandi(query: PriceQuery) {
   const { page, limit, skip, take } = parsePagination(query);
@@ -199,130 +173,6 @@ export async function listPrices(query: PriceQuery) {
   if (query.mandiId) {
     const fromDb = await listPricesFromDbForMandi(query);
     if (fromDb) return fromDb;
-  }
-
-  if (env.dataGovIn.apiKey && env.dataGovIn.resourceId) {
-    // Keep live-source failures from preventing the local database fallback.
-    try {
-    let state = query.state;
-    let district = query.district;
-    let marketName = '';
-    let commodityName = '';
-
-    if (query.mandiId) {
-      const mandiObj = await prisma.mandi.findUnique({ where: { id: query.mandiId } });
-      if (mandiObj) {
-        state = mandiObj.state;
-        district = mandiObj.district;
-        marketName = mandiObj.name;
-      }
-    }
-    if (query.cropId) {
-      const cropObj = await prisma.crop.findUnique({ where: { id: query.cropId } });
-      if (cropObj) {
-        commodityName = cropObj.name;
-      }
-    }
-
-    const params = new URLSearchParams({
-      'api-key': env.dataGovIn.apiKey,
-      format: 'json',
-      limit: '500', // Fetch a large chunk to find all unique crops
-      offset: String(skip),
-    });
-
-    // Always sort by newest first
-    params.append('sort[Arrival_Date]', 'desc');
-
-    if (state) params.append('filters[State]', state);
-    if (district) params.append('filters[District]', district);
-    if (commodityName) params.append('filters[Commodity]', commodityName);
-    
-    if (query.exactDate) {
-      // Convert yyyy-mm-dd to dd/MM/yyyy for data.gov.in
-      const [year, month, day] = query.exactDate.split('-');
-      if (year && month && day) {
-        params.append('filters[Arrival_Date]', `${day}/${month}/${year}`);
-      }
-    }
-
-    const url = `${env.dataGovIn.baseUrl}/${env.dataGovIn.resourceId}?${params.toString()}`;
-    const records = await fetchDataGovInRecords(url);
-
-    // Keep the latest valid price row for each commodity.
-    const items = [];
-    const seenCommodities = new Set<string>();
-    let matchingMarketRecords = 0;
-
-    for (const [index, record] of records.entries()) {
-      const market = String(record.Market ?? record.market ?? '').trim();
-      if (marketName && !matchesMandiMarketName(market, marketName)) continue;
-      if (marketName) matchingMarketRecords += 1;
-
-      const prices = normalizeMandiPrices(record);
-      if (!prices) continue;
-
-      const commodity = String(record.Commodity ?? record.commodity ?? '').trim();
-      const stateName = String(record.State ?? record.state ?? '').trim();
-      const districtName = String(record.District ?? record.district ?? '').trim();
-      const arrivalDate = record.Arrival_Date ?? record.arrival_date;
-      const priceDate =
-        typeof arrivalDate === 'string' ? parseIndianDateProxy(arrivalDate) : null;
-
-      if (
-        !commodity ||
-        !market ||
-        !stateName ||
-        !districtName ||
-        !priceDate
-      ) {
-        continue;
-      }
-
-      const commodityKey = commodity.toLowerCase();
-      if (seenCommodities.has(commodityKey)) continue;
-      seenCommodities.add(commodityKey);
-
-      items.push({
-        id: `gov-${skip + index}`,
-        mandiId: query.mandiId || 'unknown',
-        cropId: query.cropId || 'unknown',
-        variety: String(record.Variety ?? record.variety ?? 'Other'),
-        ...prices,
-        priceDate,
-        source: 'EXTERNAL_API',
-        mandi: {
-          id: query.mandiId || 'unknown',
-          name: market,
-          state: stateName,
-          district: districtName,
-        },
-        crop: {
-          id: query.cropId || 'unknown',
-          name: commodity,
-          unit: 'Quintal',
-        },
-      });
-    }
-
-    if (items.length > 0) {
-      // We override totalItems to items.length so pagination stops (since we deduplicated)
-      return { items, meta: buildPaginationMeta(1, items.length, items.length) };
-    }
-
-    const location = [marketName, district, state].filter(Boolean).join(', ') || 'selected filters';
-    if (records.length > 0) {
-      logger.warn(
-        `Live mandi source had no usable prices for ${location} (records fetched: ${records.length}, matching market: ${matchingMarketRecords}); falling back to local DB.`,
-      );
-    } else {
-      logger.info(`Live mandi source returned no records for ${location}; falling back to local DB.`);
-    }
-    } catch (err) {
-      logger.error(
-        `Live mandi price API ${describeDataGovInError(err)}; falling back to the local database.`,
-      );
-    }
   }
 
   const where: Prisma.MandiPriceWhereInput = { modalPrice: { gt: 0 } };
