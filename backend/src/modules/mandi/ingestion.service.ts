@@ -18,9 +18,10 @@ import { env } from '../../config/env';
 import ApiError from '../../common/utils/ApiError';
 import logger from '../../common/utils/logger';
 import { bulkUpsertPriceEntries } from './price.service';
+import { normalizeMandiPrices } from './price-normalization';
 import type { PriceEntryInput } from './mandi.validation';
 
-interface DataGovInRecord {
+interface DataGovInRecord extends Record<string, unknown> {
   State?: string;
   District?: string;
   Market?: string;
@@ -110,7 +111,7 @@ export async function syncFromDataGovIn(maxRecords = 500): Promise<SyncResult> {
   let skippedMalformed = 0;
 
   for (const record of records) {
-    const { State: state, District: district, Market: market, Commodity: commodity, Variety: variety, Arrival_Date: arrivalDate, Min_Price: minStr, Max_Price: maxStr, Modal_Price: modalStr } = record;
+    const { State: state, District: district, Market: market, Commodity: commodity, Variety: variety, Arrival_Date: arrivalDate } = record;
 
     if (!state || !district || !market || !commodity || !arrivalDate) {
       skippedMalformed += 1;
@@ -118,11 +119,9 @@ export async function syncFromDataGovIn(maxRecords = 500): Promise<SyncResult> {
     }
 
     const priceDate = parseIndianDate(arrivalDate);
-    const minPrice = Number(minStr);
-    const maxPrice = Number(maxStr);
-    const modalPrice = Number(modalStr);
+    const prices = normalizeMandiPrices(record);
 
-    if (!priceDate || Number.isNaN(minPrice) || Number.isNaN(maxPrice) || Number.isNaN(modalPrice)) {
+    if (!priceDate || !prices) {
       skippedMalformed += 1;
       continue;
     }
@@ -132,7 +131,7 @@ export async function syncFromDataGovIn(maxRecords = 500): Promise<SyncResult> {
       const mandiId = await findOrCreateMandi(market, state, district);
       // eslint-disable-next-line no-await-in-loop
       const cropId = await findOrCreateCrop(commodity);
-      entries.push({ mandiId, cropId, variety: variety || undefined, minPrice, maxPrice, modalPrice, priceDate });
+      entries.push({ mandiId, cropId, variety: variety || undefined, ...prices, priceDate });
     } catch (err) {
       const message = err instanceof Error ? err.message : String(err);
       logger.warn(`Skipping data.gov.in record (mandi/crop resolution failed): ${message}`);

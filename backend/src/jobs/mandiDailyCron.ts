@@ -219,7 +219,7 @@ async function processChunk(
       minPrice === null ||
       maxPrice === null ||
       modalPrice === null ||
-      (minPrice === 0 && maxPrice === 0 && modalPrice === 0)
+      modalPrice === 0
     ) {
       skipped++;
       continue;

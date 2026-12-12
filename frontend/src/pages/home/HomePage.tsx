@@ -199,7 +199,6 @@ export default function HomePage() {
 
     mandiService
       .getPrices({
-        state: "Madhya Pradesh",
         limit: 20,
       })
       .then((res: any) => {
@@ -211,11 +210,16 @@ export default function HomePage() {
             ? res.data
             : [];
 
+        const validItems = items.filter((item: any) => {
+          const modalPrice = Number(item.modalPrice);
+          return Number.isFinite(modalPrice) && modalPrice > 0;
+        });
+
         setMandiRows(
-          items.map((item: any) => ({
+          validItems.map((item: any) => ({
             crop: item.crop?.name ?? "Unknown crop",
             mandi: item.mandi?.name ?? "Unknown mandi",
-            pricePerQuintal: Number(item.modalPrice) || 0,
+            pricePerQuintal: Number(item.modalPrice),
             updatedLabel: item.priceDate
               ? new Date(item.priceDate).toLocaleDateString()
               : "",
