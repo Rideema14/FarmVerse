@@ -14,7 +14,6 @@
     "orders": "Orders",
     "weather": "Weather",
     "notifications": "Notifications",
-    "seeds": "Seed Store",
     "land": "Land",
     "machinery": "Machinery",
     "sellerDashboard": "Seller Dashboard",
@@ -404,16 +403,6 @@
     "noMachineryFound": "No machinery found",
     "noMachineryHint": "Try a different search or category.",
     "couldNotLoad": "Could not load machinery listings. Please try again."
-  },
-  "seeds": {
-    "title": "Seed Store",
-    "subtitle": "Certified seeds, sourced from verified sellers",
-    "aiAdvisorBanner": "Not sure which seed to buy? Ask the AI Seed Advisor",
-    "openAdvisor": "Open →",
-    "addToSeedCart": "Add to Seed Cart",
-    "outOfStock": "Out of stock",
-    "noSeedsYet": "No seeds listed yet — check back soon.",
-    "hint": "Tap a seed to see it. Tap \"Add\" to put it in your cart."
   },
   "aiHome": {
     "title": "FarmVerse Krishi AI",
@@ -1046,43 +1035,6 @@
     "overRange": "over {range}",
     "noData": "No data for this range.",
     "priceLabel": "Price"
-  },
-  "seedDetails": {
-    "backToSeeds": "Seed Store",
-    "seedNotFound": "Seed not found.",
-    "soldBy": "Sold by {name}",
-    "reviewsCount": "({count} reviews)",
-    "outOfStock": "Out of stock",
-    "brand": "Brand",
-    "variety": "Variety",
-    "sowingSeason": "Sowing Season",
-    "germinationRate": "Germination Rate",
-    "addToCartNotice": "Tap the button below to add this seed to your cart.",
-    "addedToCart": "Added to Seed Cart",
-    "addToCart": "Add to Seed Cart"
-  },
-  "seedCart": {
-    "title": "Seed Cart",
-    "subtitle": "Check your seeds below. Pick an address, then tap Place Seed Order to buy.",
-    "orderPlacedTitle": "Seed order placed!",
-    "orderNumber": "Order #{id}",
-    "continueShopping": "Continue Shopping",
-    "viewSeedOrders": "View Seed Orders",
-    "emptyCart": "Seed cart is empty",
-    "browseStore": "Browse Seed Store",
-    "deliverTo": "Deliver to",
-    "noSavedAddress": "No saved address.",
-    "addOne": "Add one",
-    "beforeCheckout": "before checking out.",
-    "total": "Total",
-    "placeOrderButton": "Place Seed Order — {amount}",
-    "remove": "Remove"
-  },
-  "seedOrders": {
-    "title": "Seed Orders",
-    "emptyTitle": "No seed orders yet",
-    "browseStore": "Browse Seed Store",
-    "orderPlaced": "Order Placed"
   },
   "voiceAssistant": {
     "tapToTalk": "Tap the mic to start talking",
