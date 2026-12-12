@@ -15,12 +15,12 @@ export const mandiService = {
     const response = await api.get('/mandi/states')
     return response.data
   },
-  getDistricts: async (state: string) => {
-    const response = await api.get(`/mandi/districts`, { params: { state } })
+  getDistricts: async (state: string, signal?: AbortSignal) => {
+    const response = await api.get(`/mandi/districts`, { params: { state }, signal })
     return response.data
   },
-  getMarkets: async (params?: { state?: string; district?: string }) => {
-    const response = await api.get(`/mandi/markets`, { params })
+  getMarkets: async (params?: { state?: string; district?: string }, signal?: AbortSignal) => {
+    const response = await api.get(`/mandi/markets`, { params, signal })
     return response.data
   },
 
@@ -31,8 +31,8 @@ export const mandiService = {
   },
 
   // Prices
-  getPrices: async (params: { state?: string; district?: string; mandiId?: string; cropId?: string; startDate?: string; endDate?: string; limit?: number; page?: number }) => {
-    const response = await api.get('/mandi/prices', { params })
+  getPrices: async (params: { state?: string; district?: string; mandiId?: string; cropId?: string; startDate?: string; endDate?: string; exactDate?: string; limit?: number; page?: number }, signal?: AbortSignal) => {
+    const response = await api.get('/mandi/prices', { params, signal })
     return response.data
   },
   getPriceHistory: async (params: { mandiId: string; cropId: string; days?: number }) => {

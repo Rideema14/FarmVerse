@@ -6,6 +6,7 @@ import { checkAlertsForPrice } from './alert.service';
 import logger from '../../common/utils/logger';
 import type { PriceEntryInput, PriceQuery, PriceHistoryQuery } from './mandi.validation';
 import { matchesMandiMarketName, normalizeMandiPrices } from './price-normalization';
+import { describeDataGovInError, fetchDataGovInRecords } from './dataGovIn';
 
 async function upsertOnePrice(entry: PriceEntryInput, source: MandiPriceSource): Promise<MandiPrice> {
   return prisma.mandiPrice.upsert({
@@ -201,8 +202,7 @@ export async function listPrices(query: PriceQuery) {
   }
 
   if (env.dataGovIn.apiKey && env.dataGovIn.resourceId) {
-    // data.gov.in is slow/flaky (and often blocks cloud IPs). Any failure here
-    // must NOT become a 500 for the user G   fall through to the local DB below.
+    // Keep live-source failures from preventing the local database fallback.
     try {
     let state = query.state;
     let district = query.district;
@@ -247,19 +247,7 @@ export async function listPrices(query: PriceQuery) {
     }
 
     const url = `${env.dataGovIn.baseUrl}/${env.dataGovIn.resourceId}?${params.toString()}`;
-    const response = await fetch(url, { signal: AbortSignal.timeout(12_000) });
-
-    if (!response.ok) {
-      throw new Error(`data.gov.in responded ${response.status}`);
-    }
-
-    const data = (await response.json()) as { records?: unknown };
-    const records = Array.isArray(data.records)
-      ? data.records.filter(
-          (record): record is Record<string, unknown> =>
-            !!record && typeof record === 'object' && !Array.isArray(record),
-        )
-      : [];
+    const records = await fetchDataGovInRecords(url);
 
     // Keep the latest valid price row for each commodity.
     const items = [];
@@ -331,7 +319,9 @@ export async function listPrices(query: PriceQuery) {
       logger.info(`Live mandi source returned no records for ${location}; falling back to local DB.`);
     }
     } catch (err) {
-      logger.error('Live mandi price fetch failed, falling back to local DB:', err);
+      logger.error(
+        `Live mandi price API ${describeDataGovInError(err)}; falling back to the local database.`,
+      );
     }
   }
 

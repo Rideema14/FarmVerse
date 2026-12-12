@@ -50,8 +50,17 @@ export default function MandiPage() {
   const [loadingMore, setLoadingMore] = useState(false)
   const [currentPage, setCurrentPage] = useState(1)
   const [hasMore, setHasMore] = useState(false)
+  const loadMoreRequest = useRef<AbortController | null>(null)
 
   const { isFavorite, toggleFavorite } = useMandi()
+
+  const cancelLoadMore = useCallback(() => {
+    loadMoreRequest.current?.abort()
+    loadMoreRequest.current = null
+    setLoadingMore(false)
+  }, [])
+
+  useEffect(() => () => loadMoreRequest.current?.abort(), [])
 
   // Sentinel ref for infinite scroll
   const sentinelRef = useRef<HTMLDivElement | null>(null)
@@ -77,28 +86,32 @@ export default function MandiPage() {
 
   // 2. Fetch districts when state changes
   useEffect(() => {
+    setDistricts([])
     if (!state) {
-      setDistricts([])
-      setDistrict('')
       return
     }
-    mandiService.getDistricts(state).then((res) => {
-      setDistricts(unwrapArray(res))
-      setDistrict('')
-    }).catch(console.error)
+    const controller = new AbortController()
+    mandiService.getDistricts(state, controller.signal).then((res) => {
+      if (!controller.signal.aborted) setDistricts(unwrapArray(res))
+    }).catch((error) => {
+      if (!controller.signal.aborted) console.error(error)
+    })
+    return () => controller.abort()
   }, [state])
 
   // 3. Fetch mandis when district changes
   useEffect(() => {
+    setMandis([])
     if (!district || !state) {
-      setMandis([])
-      setMandiId('')
       return
     }
-    mandiService.getMarkets({ state, district }).then((res) => {
-      setMandis(unwrapArray(res))
-      setMandiId('')
-    }).catch(console.error)
+    const controller = new AbortController()
+    mandiService.getMarkets({ state, district }, controller.signal).then((res) => {
+      if (!controller.signal.aborted) setMandis(unwrapArray(res))
+    }).catch((error) => {
+      if (!controller.signal.aborted) console.error(error)
+    })
+    return () => controller.abort()
   }, [district, state])
 
   // 4. Auto-fetch prices when mandiId is selected (or exactDate changes)
@@ -108,6 +121,7 @@ export default function MandiPage() {
       setAvailableCrops([])
       setCurrentPage(1)
       setHasMore(false)
+      setLoading(false)
       return
     }
 
@@ -122,9 +136,11 @@ export default function MandiPage() {
     setCurrentPage(1)
     setHasMore(false)
 
+    const controller = new AbortController()
     const timer = setTimeout(() => {
-      mandiService.getPrices(params)
+      mandiService.getPrices(params, controller.signal)
         .then((res) => {
+          if (controller.signal.aborted) return
           const items = unwrapArray(res)
           setPrices(items)
           
@@ -143,11 +159,18 @@ export default function MandiPage() {
             setHasMore(false)
           }
         })
-        .catch(console.error)
-        .finally(() => setLoading(false))
+        .catch((error) => {
+          if (!controller.signal.aborted) console.error(error)
+        })
+        .finally(() => {
+          if (!controller.signal.aborted) setLoading(false)
+        })
     }, 300)
 
-    return () => clearTimeout(timer)
+    return () => {
+      clearTimeout(timer)
+      controller.abort()
+    }
   }, [mandiId, exactDate, crops, state, district, cropId]) // eslint-disable-line react-hooks/exhaustive-deps
 
   // 5. Load more prices (infinite scroll)
@@ -162,9 +185,13 @@ export default function MandiPage() {
     if (cropId && isUuid(cropId)) params.cropId = cropId
     if (exactDate) params.exactDate = exactDate
 
+    const controller = new AbortController()
+    loadMoreRequest.current?.abort()
+    loadMoreRequest.current = controller
     setLoadingMore(true)
-    mandiService.getPrices(params)
+    mandiService.getPrices(params, controller.signal)
       .then((res) => {
+        if (controller.signal.aborted) return
         const items = unwrapArray(res)
         setPrices((prev) => [...prev, ...items])
         setCurrentPage(nextPage)
@@ -175,8 +202,15 @@ export default function MandiPage() {
           setHasMore(false)
         }
       })
-      .catch(console.error)
-      .finally(() => setLoadingMore(false))
+      .catch((error) => {
+        if (!controller.signal.aborted) console.error(error)
+      })
+      .finally(() => {
+        if (loadMoreRequest.current === controller) {
+          loadMoreRequest.current = null
+          setLoadingMore(false)
+        }
+      })
   }, [loadingMore, hasMore, mandiId, currentPage, state, district, cropId, exactDate])
 
   // 6. IntersectionObserver for infinite scroll
@@ -224,25 +258,51 @@ export default function MandiPage() {
       </div>
 
       <div className="mb-5 grid grid-cols-2 gap-3 rounded-2xl border border-ink-100 bg-surface p-4 md:grid-cols-5">
-        <SelectField id="state" label={t('mandi.stateLabel')} value={state} onChange={(e) => setState(e.target.value)}>
+        <SelectField id="state" label={t('mandi.stateLabel')} value={state} onChange={(e) => {
+          cancelLoadMore()
+          setState(e.target.value)
+          setDistrict('')
+          setDistricts([])
+          setMandis([])
+          setMandiId('')
+          setPrices([])
+          setAvailableCrops([])
+          setLoading(false)
+        }}>
           <option value="">{t('mandi.allStates')}</option>
           {states.map((s) => (
             <option key={s} value={s}>{formatLocationName(s, language)}</option>
           ))}
         </SelectField>
-        <SelectField id="district" label={t('mandi.districtLabel')} value={district} onChange={(e) => setDistrict(e.target.value)} disabled={!state}>
+        <SelectField id="district" label={t('mandi.districtLabel')} value={district} onChange={(e) => {
+          cancelLoadMore()
+          setDistrict(e.target.value)
+          setMandis([])
+          setMandiId('')
+          setPrices([])
+          setAvailableCrops([])
+          setLoading(false)
+        }} disabled={!state}>
           <option value="">{state ? t('mandi.allDistricts') : t('mandi.selectStateFirst')}</option>
           {districts.map((d) => (
             <option key={d} value={d}>{formatLocationName(d, language)}</option>
           ))}
         </SelectField>
-        <SelectField id="mandi" label={t('mandi.mandiLabel')} value={mandiId} onChange={(e) => setMandiId(e.target.value)} disabled={!district}>
+        <SelectField id="mandi" label={t('mandi.mandiLabel')} value={mandiId} onChange={(e) => {
+          cancelLoadMore()
+          setMandiId(e.target.value)
+          setPrices([])
+          setAvailableCrops([])
+        }} disabled={!district}>
           <option value="">{district ? t('mandi.selectAMandi') : t('mandi.selectDistrictFirst')}</option>
           {mandis.map((m) => (
             <option key={m.id} value={m.id}>{formatMandiMarket(m.name, language)}</option>
           ))}
         </SelectField>
-        <SelectField id="crop" label={t('mandi.cropLabel')} value={cropId} onChange={(e) => setCropId(e.target.value)}>
+        <SelectField id="crop" label={t('mandi.cropLabel')} value={cropId} onChange={(e) => {
+          cancelLoadMore()
+          setCropId(e.target.value)
+        }}>
           <option value="">{t('mandi.allCrops')}</option>
           {(mandiId ? availableCrops : crops).map((c) => (
             <option key={c.id} value={c.id}>{formatCropName(c.name, language)}</option>
@@ -254,7 +314,10 @@ export default function MandiPage() {
             type="date"
             id="exactDate"
             value={exactDate}
-            onChange={(e) => setExactDate(e.target.value)}
+            onChange={(e) => {
+              cancelLoadMore()
+              setExactDate(e.target.value)
+            }}
             className="flex h-10 w-full items-center rounded-lg border border-ink-200 bg-white px-3 text-sm text-ink-900 transition-colors focus:border-brand-500 focus:outline-none focus:ring-1 focus:ring-brand-500 disabled:cursor-not-allowed disabled:bg-ink-50 disabled:text-ink-400"
           />
         </div>

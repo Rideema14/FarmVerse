@@ -30,6 +30,16 @@ export async function listDistricts(state: string) {
 
 export async function listMandis(query: MandiListQuery) {
   const { page, limit, skip, take } = parsePagination(query);
+  if (query.state && query.district) {
+    const matchingDistrict = await prisma.mandi.findFirst({
+      where: { isActive: true, state: query.state, district: query.district },
+      select: { id: true },
+    });
+    if (!matchingDistrict) {
+      throw ApiError.badRequest('District does not belong to the selected state.');
+    }
+  }
+
   const where: Prisma.MandiWhereInput = { isActive: true };
   if (query.state) where.state = query.state;
   if (query.district) where.district = query.district;

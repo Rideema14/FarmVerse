@@ -1,6 +1,7 @@
 import cron from 'node-cron';
 import logger from '../common/utils/logger';
 import prisma from '../config/prisma';
+import { fetchDataGovInRecords } from '../modules/mandi/dataGovIn';
 
 const API_KEY = process.env.DATA_GOV_IN_API_KEY;
 const RESOURCE_ID = process.env.DATA_GOV_IN_RESOURCE_ID;
@@ -10,32 +11,7 @@ const BASE_URL =
 const CHUNK_SIZE = 5000;
 const DELAY_MS = 1500;
 
-interface MandiApiRecord {
-  State?: string;
-  state?: string;
-  District?: string;
-  district?: string;
-  Market?: string;
-  market?: string;
-  Commodity?: string;
-  commodity?: string;
-  Variety?: string;
-  variety?: string;
-  Arrival_Date?: string;
-  arrival_date?: string;
-  // Resource metadata uses PascalCase names; JSON records may use snake_case.
-  Min_Price?: string | number;
-  Max_Price?: string | number;
-  Modal_Price?: string | number;
-
-  // Compatibility aliases for older/alternate API responses.
-  Min_x0020_Price?: string | number;
-  Max_x0020_Price?: string | number;
-  Modal_x0020_Price?: string | number;
-  min_price?: string | number;
-  max_price?: string | number;
-  modal_price?: string | number;
-}
+type MandiApiRecord = Record<string, unknown>;
 
 function sleep(ms: number) {
   return new Promise((resolve) => setTimeout(resolve, ms));
@@ -63,7 +39,7 @@ function getLastThreeIstDateKeys(now = new Date()): Set<string> {
   );
 }
 
-function parsePrice(value: string | number | undefined): number | null {
+function parsePrice(value: unknown): number | null {
   if (value === undefined || value === null || String(value).trim() === '') {
     return null;
   }
@@ -106,7 +82,7 @@ function parseDate(value?: string): Date | null {
 
 function getField(
   record: MandiApiRecord,
-  ...fields: (keyof MandiApiRecord)[]
+  ...fields: string[]
 ) {
   for (const field of fields) {
     const value = record[field];
@@ -380,20 +356,7 @@ export async function syncRecentMandiData(): Promise<void> {
     const url = `${BASE_URL}/${RESOURCE_ID}?${params.toString()}`;
 
     try {
-      const response = await fetch(url);
-
-      if (!response.ok) {
-        throw new Error(
-          `data.gov.in API error: ${response.status} ${response.statusText}`,
-        );
-      }
-
-      const data = (await response.json()) as {
-        records?: MandiApiRecord[];
-        total?: number;
-      };
-
-      const records = data.records ?? [];
+      const records = await fetchDataGovInRecords(url);
 
       if (records.length === 0) {
         break;

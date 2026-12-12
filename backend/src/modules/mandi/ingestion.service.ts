@@ -20,24 +20,9 @@ import logger from '../../common/utils/logger';
 import { bulkUpsertPriceEntries } from './price.service';
 import { normalizeMandiPrices } from './price-normalization';
 import type { PriceEntryInput } from './mandi.validation';
+import { describeDataGovInError, fetchDataGovInRecords } from './dataGovIn';
 
-interface DataGovInRecord extends Record<string, unknown> {
-  State?: string;
-  District?: string;
-  Market?: string;
-  Commodity?: string;
-  Variety?: string;
-  Arrival_Date?: string; // DD/MM/YYYY
-  Min_Price?: string;
-  Max_Price?: string;
-  Modal_Price?: string;
-}
-
-interface DataGovInResponse {
-  total?: number;
-  count?: number;
-  records?: DataGovInRecord[];
-}
+type DataGovInRecord = Record<string, unknown>;
 
 export function isIngestionConfigured(): boolean {
   return Boolean(env.dataGovIn.apiKey && env.dataGovIn.resourceId);
@@ -66,7 +51,7 @@ async function findOrCreateCrop(name: string): Promise<string> {
   return created.id;
 }
 
-async function fetchPage(offset: number, limit: number): Promise<DataGovInResponse> {
+async function fetchPage(offset: number, limit: number): Promise<DataGovInRecord[]> {
   const params = new URLSearchParams({
     'api-key': env.dataGovIn.apiKey as string,
     format: 'json',
@@ -75,12 +60,13 @@ async function fetchPage(offset: number, limit: number): Promise<DataGovInRespon
   });
   const url = `${env.dataGovIn.baseUrl}/${env.dataGovIn.resourceId}?${params.toString()}`;
 
-  const response = await fetch(url);
-  if (!response.ok) {
-    const body = await response.text().catch(() => '');
-    throw ApiError.internal(`data.gov.in request failed (${response.status}): ${body.slice(0, 300)}`);
+  try {
+    return await fetchDataGovInRecords(url);
+  } catch (error) {
+    const reason = describeDataGovInError(error);
+    logger.error(`Mandi ingestion request failed: ${reason}.`);
+    throw ApiError.serviceUnavailable(`Mandi price sync unavailable: ${reason}.`);
   }
-  return (await response.json()) as DataGovInResponse;
 }
 
 export interface SyncResult {
@@ -104,14 +90,18 @@ export async function syncFromDataGovIn(maxRecords = 500): Promise<SyncResult> {
   }
 
   const pageSize = Math.min(maxRecords, 200);
-  const page = await fetchPage(0, pageSize);
-  const records = page.records || [];
+  const records = await fetchPage(0, pageSize);
 
   const entries: PriceEntryInput[] = [];
   let skippedMalformed = 0;
 
   for (const record of records) {
-    const { State: state, District: district, Market: market, Commodity: commodity, Variety: variety, Arrival_Date: arrivalDate } = record;
+    const state = typeof record.State === 'string' ? record.State : '';
+    const district = typeof record.District === 'string' ? record.District : '';
+    const market = typeof record.Market === 'string' ? record.Market : '';
+    const commodity = typeof record.Commodity === 'string' ? record.Commodity : '';
+    const variety = typeof record.Variety === 'string' ? record.Variety : undefined;
+    const arrivalDate = typeof record.Arrival_Date === 'string' ? record.Arrival_Date : '';
 
     if (!state || !district || !market || !commodity || !arrivalDate) {
       skippedMalformed += 1;
