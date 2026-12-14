@@ -1183,7 +1183,23 @@
     "analysisComplete": "विश्लेषण पूर्ण हुआ",
     "confidence": "{confidence} सटीकता",
     "recommendedAction": "सुझाया गया उपचार",
-    "warnings": "चेतावनी"
+    "warnings": "चेतावनी",
+    "fertilizersTitle": "उपयोग किए गए उर्वरक (वैकल्पिक)",
+    "fertilizersHint": "बेहतर विश्लेषण के लिए हाल में डाले गए उर्वरक चुनें।",
+    "fertilizerOther": "अन्य उर्वरक (वैकल्पिक)",
+    "fertilizerAnalysis": "उर्वरक विश्लेषण",
+    "fert": {
+      "urea": "यूरिया",
+      "dap": "डीएपी",
+      "npk": "एनपीके कॉम्प्लेक्स",
+      "mop": "एमओपी (पोटाश)",
+      "ssp": "एसएसपी",
+      "zinc": "जिंक सल्फेट",
+      "fym": "गोबर खाद / कम्पोस्ट",
+      "vermi": "वर्मीकम्पोस्ट",
+      "bio": "जैव उर्वरक",
+      "none": "कोई नहीं डाला"
+    }
   },
   "cropRotation": {
     "title": "फसल चक्र योजना",

@@ -1184,7 +1184,23 @@
     "analysisComplete": "विश्लेषण पूर्ण झाले",
     "confidence": "{confidence} अचूकता",
     "recommendedAction": "सुचवलेला उपाय",
-    "warnings": "सावधानता"
+    "warnings": "सावधानता",
+    "fertilizersTitle": "वापरलेली खते (ऐच्छिक)",
+    "fertilizersHint": "अधिक अचूक निदानासाठी अलीकडे दिलेली खते निवडा.",
+    "fertilizerOther": "इतर खत (ऐच्छिक)",
+    "fertilizerAnalysis": "खत विश्लेषण",
+    "fert": {
+      "urea": "युरिया",
+      "dap": "डीएपी",
+      "npk": "एनपीके कॉम्प्लेक्स",
+      "mop": "एमओपी (पोटॅश)",
+      "ssp": "एसएसपी",
+      "zinc": "झिंक सल्फेट",
+      "fym": "शेणखत / कंपोस्ट",
+      "vermi": "गांडूळ खत",
+      "bio": "जैविक खत",
+      "none": "काहीही वापरले नाही"
+    }
   },
   "cropRotation": {
     "title": "पीक फेरपालट नियोजन",

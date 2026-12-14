@@ -1184,7 +1184,23 @@
     "analysisComplete": "ਵਿਸ਼ਲੇਸ਼ਣ ਪੂਰਾ ਹੋਇਆ",
     "confidence": "{confidence} ਸ਼ੁੱਧਤਾ",
     "recommendedAction": "ਸੁਝਾਇਆ ਗਿਆ ਇਲਾਜ",
-    "warnings": "ਚੇਤਾਵਨੀਆਂ"
+    "warnings": "ਚੇਤਾਵਨੀਆਂ",
+    "fertilizersTitle": "ਵਰਤੀਆਂ ਖਾਦਾਂ (ਚੋਣਵੀਂ)",
+    "fertilizersHint": "ਬਿਹਤਰ ਵਿਸ਼ਲੇਸ਼ਣ ਲਈ ਹਾਲ ਹੀ ਵਿੱਚ ਪਾਈਆਂ ਖਾਦਾਂ ਚੁਣੋ।",
+    "fertilizerOther": "ਹੋਰ ਖਾਦ (ਚੋਣਵੀਂ)",
+    "fertilizerAnalysis": "ਖਾਦ ਵਿਸ਼ਲੇਸ਼ਣ",
+    "fert": {
+      "urea": "ਯੂਰੀਆ",
+      "dap": "ਡੀਏਪੀ",
+      "npk": "ਐਨਪੀਕੇ ਕੰਪਲੈਕਸ",
+      "mop": "ਐਮਓਪੀ (ਪੋਟਾਸ਼)",
+      "ssp": "ਐਸਐਸਪੀ",
+      "zinc": "ਜ਼ਿੰਕ ਸਲਫੇਟ",
+      "fym": "ਗੋਬਰ ਦੀ ਖਾਦ / ਕੰਪੋਸਟ",
+      "vermi": "ਵਰਮੀਕੰਪੋਸਟ",
+      "bio": "ਜੈਵਿਕ ਖਾਦ",
+      "none": "ਕੋਈ ਨਹੀਂ ਪਾਈ"
+    }
   },
   "cropRotation": {
     "title": "ਫ਼ਸਲੀ ਚੱਕਰ ਯੋਜਨਾਕਾਰ",

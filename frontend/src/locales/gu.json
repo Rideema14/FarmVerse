@@ -1184,7 +1184,23 @@
     "analysisComplete": "વિશ્લેષણ પૂર્ણ થયું",
     "confidence": "{confidence} ચોકસાઈ",
     "recommendedAction": "સૂચવેલ ઉપચાર",
-    "warnings": "ચેતવણીઓ"
+    "warnings": "ચેતવણીઓ",
+    "fertilizersTitle": "વપરાયેલાં ખાતર (વૈકલ્પિક)",
+    "fertilizersHint": "વધુ સચોટ નિદાન માટે તાજેતરમાં આપેલાં ખાતર પસંદ કરો.",
+    "fertilizerOther": "અન્ય ખાતર (વૈકલ્પિક)",
+    "fertilizerAnalysis": "ખાતર વિશ્લેષણ",
+    "fert": {
+      "urea": "યુરિયા",
+      "dap": "ડીએપી",
+      "npk": "એનપીકે કોમ્પ્લેક્સ",
+      "mop": "એમઓપી (પોટાશ)",
+      "ssp": "એસએસપી",
+      "zinc": "ઝિંક સલ્ફેટ",
+      "fym": "છાણિયું ખાતર / કમ્પોસ્ટ",
+      "vermi": "વર્મીકમ્પોસ્ટ",
+      "bio": "જૈવિક ખાતર",
+      "none": "કંઈ વાપર્યું નથી"
+    }
   },
   "cropRotation": {
     "title": "પાક ફેરબદલી આયોજક",

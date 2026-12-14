@@ -1187,7 +1187,23 @@
     "analysisComplete": "Analysis complete",
     "confidence": "{confidence} confidence",
     "recommendedAction": "Recommended Action",
-    "warnings": "Warnings"
+    "warnings": "Warnings",
+    "fertilizersTitle": "Fertilizers used (optional)",
+    "fertilizersHint": "Select what you applied recently for a more accurate diagnosis.",
+    "fertilizerOther": "Other fertilizer (optional)",
+    "fertilizerAnalysis": "Fertilizer Analysis",
+    "fert": {
+      "urea": "Urea",
+      "dap": "DAP",
+      "npk": "NPK complex",
+      "mop": "MOP (Potash)",
+      "ssp": "SSP",
+      "zinc": "Zinc sulphate",
+      "fym": "Farmyard manure / compost",
+      "vermi": "Vermicompost",
+      "bio": "Bio-fertilizer",
+      "none": "None used"
+    }
   },
   "cropRotation": {
     "title": "Crop Rotation Planner",

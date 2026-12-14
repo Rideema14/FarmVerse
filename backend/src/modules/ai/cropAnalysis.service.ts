@@ -70,20 +70,40 @@ export async function getCropAdvice(userId: string, data: CropAdvisorInput) {
 export async function detectDisease(userId: string, data: DiseaseDetectionInput, fileBuffer: Buffer) {
   const { url, publicId } = await uploadBuffer(fileBuffer, { folder: 'agri-marketplace/ai/disease-detection' });
 
+  const fertilizers = data.fertilizersUsed ?? [];
+  const hasFertilizerInfo = fertilizers.length > 0;
+
+  const fertilizerInstruction = hasFertilizerInfo
+    ? ' The farmer has told you which fertilizers they used on this crop. Use that together with the image: ' +
+      'judge whether the visible symptoms could be caused or worsened by nutrient deficiency, excess, or imbalance ' +
+      '(e.g. yellowing leaf tips, burn from over-applied nitrogen, purple tint from low phosphorus), as opposed to ' +
+      'a true disease or pest. Say so plainly when symptoms could be fertilizer-related instead of infectious, and ' +
+      'give fertilizer-specific guidance (what to reduce, pause, switch or add) in "fertilizerAdvice". ' +
+      'Also fill "fertilizerAnalysis" with {"likelyNutrientIssue": string|null, "assessment": string}. '
+    : ' No fertilizer information was given, so set "fertilizerAnalysis" to null and "fertilizerAdvice" to []. ';
+
   const messages: AiMessage[] = [
     {
       role: 'system',
       content:
         'You are a plant pathologist analyzing a photo of a crop for disease or pest symptoms. Respond ONLY with a ' +
         'JSON object shaped exactly like: {"summary": string, "diseaseName": string|null, "isHealthy": boolean, ' +
-        '"recommendations": string[], "warnings": string[], "confidence": "low"|"medium"|"high"}. Base your answer ' +
+        '"recommendations": string[], "warnings": string[], "confidence": "low"|"medium"|"high", ' +
+        '"fertilizerAnalysis": {"likelyNutrientIssue": string|null, "assessment": string}|null, ' +
+        '"fertilizerAdvice": string[]}. Base your answer ' +
         "only on what's actually visible in the image — if it's unclear, poorly lit, or doesn't show a plant, say " +
-        `so plainly rather than guessing. ${SAFETY_NOTE}${jsonLanguageInstruction(data.language)}`,
+        `so plainly rather than guessing.${fertilizerInstruction}${SAFETY_NOTE}${jsonLanguageInstruction(data.language)}`,
     },
     {
       role: 'user',
       content: [
-        { type: 'text', text: data.cropType ? `Crop: ${data.cropType}. ${data.notes || ''}` : data.notes || 'Please analyze this crop photo.' },
+        {
+          type: 'text',
+          text:
+            `Crop: ${data.cropType || 'not specified'}. ` +
+            `Fertilizers used: ${hasFertilizerInfo ? fertilizers.join(', ') : 'not specified'}. ` +
+            `${data.notes || ''}`.trim(),
+        },
         { type: 'image_url', image_url: { url } },
       ],
     },

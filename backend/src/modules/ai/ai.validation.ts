@@ -30,9 +30,27 @@ export const cropAdvisorSchema = z.object({
 });
 export type CropAdvisorInput = z.infer<typeof cropAdvisorSchema>;
 
+// Multipart forms can't carry arrays natively, so accept a real array, a JSON-encoded
+// array string, or a comma-separated string and normalise to string[].
+const fertilizerListSchema = z.preprocess((v) => {
+  if (v === undefined || v === null || v === '') return undefined;
+  if (Array.isArray(v)) return v;
+  if (typeof v === 'string') {
+    try {
+      const parsed = JSON.parse(v);
+      if (Array.isArray(parsed)) return parsed;
+    } catch {
+      /* not JSON — fall through to comma split */
+    }
+    return v.split(',').map((x) => x.trim()).filter(Boolean);
+  }
+  return v;
+}, z.array(z.string().trim().min(1).max(100)).max(15).optional());
+
 export const diseaseDetectionSchema = z.object({
   cropType: z.string().trim().max(100).optional(),
   notes: z.string().trim().max(1000).optional(),
+  fertilizersUsed: fertilizerListSchema, // fertilizers the farmer has applied recently
   language: languageCodeSchema,
 });
 export type DiseaseDetectionInput = z.infer<typeof diseaseDetectionSchema>;
