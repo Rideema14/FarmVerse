@@ -94,7 +94,8 @@
     "max": "મહત્તમ",
     "reset": "રીસેટ",
     "increaseQuantity": "જથ્થો વધારો",
-    "decreaseQuantity": "જથ્થો ઘટાડો"
+    "decreaseQuantity": "જથ્થો ઘટાડો",
+    "perHour": "/ કલાક"
   },
   "home": {
     "greetingMorning": "સુપ્રભાત",
@@ -655,7 +656,7 @@
     "viewMyBookings": "મારા બુકિંગ જુઓ",
     "perDay": "/ દિવસ",
     "rentThisMachine": "આ મશીન ભાડે લો",
-    "whenNeeded": "ક્યારે જરૂર છે?",
+    "whenNeeded": "કઈ તારીખે?",
     "howManyDays": "કેટલા દિવસ?",
     "howManyMachines": "કેટલા મશીન? (મહત્તમ {count})",
     "youWillPay": "કુલ ચૂકવવાપાત્ર રકમ:",
@@ -664,11 +665,16 @@
     "notAvailable": "આ મશીન હાલમાં ભાડે ઉપલબ્ધ નથી.",
     "reviewsCount": "({count} સમીક્ષાઓ)",
     "errorPastDate": "તે શરૂઆતની તારીખ પહેલેથી જ પસાર થઈ ગઈ છે. કૃપા કરીને આજની અથવા પછીની તારીખ પસંદ કરો.",
-    "errorDateOrder": "કૃપા કરીને તમારી તારીખો તપાસો — શરૂઆતની તારીખ અંતિમ તારીખ પહેલાં હોવી જોઈએ.",
+    "errorDateOrder": "કૃપા કરીને તમારો સમય તપાસો — સમાપ્તિ સમય શરૂઆત પછી હોવો જોઈએ.",
     "errorNotEnoughUnits": "તે તારીખો માટે પૂરતી મશીનો ઉપલબ્ધ નથી. અલગ તારીખો અથવા ઓછી સંખ્યા અજમાવો.",
     "errorValidation": "ફોર્મમાં કંઈક બરાબર લાગતું નથી. કૃપા કરીને તમારી તારીખો તપાસો અને ફરી પ્રયાસ કરો.",
     "paymentIncomplete": "બુકિંગ બની ગયું છે પણ ચુકવણી પૂર્ણ થઈ નથી. તમે 'મારી બુકિંગ' માંથી ચુકવણી કરી શકો છો.",
-    "bookingFailed": "બુકિંગ પૂર્ણ થઈ શકી નથી. કૃપા કરીને ફરી પ્રયાસ કરો."
+    "bookingFailed": "બુકિંગ પૂર્ણ થઈ શકી નથી. કૃપા કરીને ફરી પ્રયાસ કરો.",
+    "fromTime": "થી",
+    "toTime": "સુધી",
+    "totalHours": "કુલ: {hours} કલાક",
+    "errorMinHours": "ઓછામાં ઓછા 1 કલાક માટે ભાડે લો — સમાપ્તિ સમય શરૂઆત પછી હોવો જોઈએ.",
+    "perHour": "/ કલાક"
   },
   "machineryBookings": {
     "title": "મારા ભાડા",
@@ -943,7 +949,8 @@
     "addDiscount": "ડિસ્કાઉન્ટ ઉમેરો",
     "minimumUnits": "ન્યૂનતમ યુનિટ્સ",
     "discountPercent": "ડિસ્કાઉન્ટ %",
-    "removeDiscount": "ડિસ્કાઉન્ટ દૂર કરો"
+    "removeDiscount": "ડિસ્કાઉન્ટ દૂર કરો",
+    "perHour": "/કલાક"
   },
   "sellerLand": {
     "sellerHub": "વિક્રેતા કેન્દ્ર",
@@ -1005,7 +1012,7 @@
     "modelPlaceholder": "દા.ત. 2023 મોડલ",
     "totalUnits": "કુલ એકમો",
     "pricePerDay": "પ્રતિ દિવસ ભાડું (₹)",
-    "bufferDays": "બફર દિવસો",
+    "bufferDays": "બુકિંગ વચ્ચે બફર કલાક",
     "description": "વર્ણન",
     "photo": "ફોટો",
     "addPhoto": "ફોટો ઉમેરો",
@@ -1018,7 +1025,8 @@
     "publishSuccessMsg": "{name} હવે FarmVerse પર ભાડે ઉપલબ્ધ છે.",
     "viewMachineryRental": "મશીનરી ભાડું જુઓ",
     "uploadingMessage": "સાધનનો ફોટો અપલોડ થઈ રહ્યો છે અને ભાડા માટે યાદી બનાવવામાં આવી રહી છે.",
-    "machineryPreviewAlt": "મશીનરી પૂર્વાવલોકન"
+    "machineryPreviewAlt": "મશીનરી પૂર્વાવલોકન",
+    "pricePerHour": "પ્રતિ કલાક ભાડું (₹)"
   },
   "addLand": {
     "title": "જમીન ઉમેરો",

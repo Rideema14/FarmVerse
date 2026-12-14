@@ -208,7 +208,7 @@ export default function SellerMachineryPage() {
                 <div className="min-w-0 flex-1">
                   <p className="line-clamp-1 text-sm font-medium text-ink-900">{formatMachineryName(listing.name, language, listing.translations)}</p>
                   <p className="text-xs text-ink-400">
-                    {formatINR(listing.pricePerDay)}{t('sellerMachinery.perDay')} · {listing.totalUnits > 1 ? t('sellerMachinery.machinesCountPlural', { count: listing.totalUnits }) : t('sellerMachinery.machinesCount', { count: listing.totalUnits })}
+                    {formatINR(listing.pricePerHour)}{t('sellerMachinery.perHour')} · {listing.totalUnits > 1 ? t('sellerMachinery.machinesCountPlural', { count: listing.totalUnits }) : t('sellerMachinery.machinesCount', { count: listing.totalUnits })}
                   </p>
                 </div>
                 <span
@@ -268,7 +268,7 @@ export default function SellerMachineryPage() {
                     {booking.renterPhone ? ` · ${booking.renterPhone}` : ''}
                   </p>
                   <p className="mt-0.5 text-xs text-ink-500">
-                    {new Date(booking.startDate).toLocaleDateString(localeCode)} – {new Date(booking.endDate).toLocaleDateString(localeCode)}
+                    {new Date(booking.startDate).toLocaleDateString(localeCode)} {new Date(booking.startDate).toLocaleTimeString(localeCode, { hour: '2-digit', minute: '2-digit' })} – {new Date(booking.endDate).toLocaleTimeString(localeCode, { hour: '2-digit', minute: '2-digit' })}
                     {booking.quantity > 1 ? ` · ${t('sellerMachinery.machinesCountPlural', { count: booking.quantity })}` : ''}
                   </p>
                 </div>

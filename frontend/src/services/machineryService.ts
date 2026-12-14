@@ -35,7 +35,7 @@ interface BackendMachinerySummary {
   brand?: string | null
   model?: string | null
   totalUnits: number
-  pricePerDay: number | string
+  pricePerHour: number | string
   bufferDays: number
   specifications?: Record<string, unknown> | null
   latitude?: number | null
@@ -71,7 +71,7 @@ interface BackendMachineryBooking {
   quantity: number
   startDate: string
   endDate: string
-  pricePerDaySnapshot: number | string
+  pricePerHourSnapshot: number | string
   discountPercentApplied: number | string
   subtotal: number | string
   tax: number | string
@@ -115,7 +115,7 @@ export interface MachineryListing {
   ownerId: string
   ownerName: string
   location: string
-  pricePerDay: number
+  pricePerHour: number
   totalUnits: number
   bufferDays: number
   available: boolean
@@ -161,7 +161,7 @@ export interface MachineryCreateInput {
   brand?: string
   model?: string
   totalUnits?: number
-  pricePerDay: number
+  pricePerHour: number
   bufferDays?: number
   specifications?: Record<string, unknown>
   latitude?: number
@@ -236,7 +236,7 @@ function mapListing(m: BackendMachinerySummary): MachineryListing {
     ownerId: m.sellerId,
     ownerName: '',
     location: '',
-    pricePerDay: Number(m.pricePerDay),
+    pricePerHour: Number(m.pricePerHour),
     totalUnits: m.totalUnits,
     bufferDays: m.bufferDays,
     available: m.isActive,

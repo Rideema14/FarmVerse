@@ -20,7 +20,7 @@ export const machineryCreateSchema = z.object({
   brand: z.string().trim().max(100).optional(),
   model: z.string().trim().max(100).optional(),
   totalUnits: z.coerce.number().int().positive().default(1),
-  pricePerDay: z.coerce.number().positive(),
+  pricePerHour: z.coerce.number().positive(),
   bufferDays: z.coerce.number().int().min(0).max(30).default(1),
   specifications: z.record(z.any()).optional(),
   latitude: z.coerce.number().min(-90).max(90).optional(),
@@ -63,12 +63,13 @@ export const availabilityQuerySchema = z
     endDate: z.coerce.date(),
     quantity: z.coerce.number().int().positive().default(1),
   })
-  .refine((data) => data.startDate <= data.endDate, {
-    message: 'Please choose an end date that is on or after the start date.',
+  .refine((data) => data.startDate < data.endDate, {
+    message: 'Please choose an end time that is after the start time.',
     path: ['startDate'],
   });
 export type AvailabilityQuery = z.infer<typeof availabilityQuerySchema>;
 
+// startDate / endDate are full ISO timestamps (chosen date + from-time / to-time).
 export const createBookingSchema = z
   .object({
     machineryId: z.string().uuid(),
@@ -78,9 +79,13 @@ export const createBookingSchema = z
     addressId: z.string().uuid().optional(),
     notes: z.string().trim().max(500).optional(),
   })
-  .refine((data) => data.startDate <= data.endDate, {
-    message: 'Please choose an end date that is on or after the start date.',
-    path: ['startDate'],
+  .refine((data) => data.startDate < data.endDate, {
+    message: 'Please choose an end time that is after the start time.',
+    path: ['endDate'],
+  })
+  .refine((data) => data.endDate.getTime() - data.startDate.getTime() >= 60 * 60 * 1000, {
+    message: 'Minimum rental is 1 hour.',
+    path: ['endDate'],
   });
 export type CreateBookingInput = z.infer<typeof createBookingSchema>;
 

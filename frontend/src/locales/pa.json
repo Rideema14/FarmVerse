@@ -94,7 +94,8 @@
     "max": "ਵੱਧ ਤੋਂ ਵੱਧ",
     "reset": "ਰੀਸੈੱਟ",
     "increaseQuantity": "ਮਾਤਰਾ ਵਧਾਓ",
-    "decreaseQuantity": "ਮਾਤਰਾ ਘਟਾਓ"
+    "decreaseQuantity": "ਮਾਤਰਾ ਘਟਾਓ",
+    "perHour": "/ ਘੰਟਾ"
   },
   "home": {
     "greetingMorning": "ਸ਼ੁਭ ਸਵੇਰ",
@@ -655,7 +656,7 @@
     "viewMyBookings": "ਮੇਰੀਆਂ ਬੁਕਿੰਗਾਂ ਵੇਖੋ",
     "perDay": "/ ਦਿਨ",
     "rentThisMachine": "ਇਹ ਮਸ਼ੀਨ ਕਿਰਾਏ 'ਤੇ ਲਓ",
-    "whenNeeded": "ਕਦੋਂ ਚਾਹੀਦੀ ਹੈ?",
+    "whenNeeded": "ਕਿਸ ਤਾਰੀਖ ਨੂੰ?",
     "howManyDays": "ਕਿੰਨੇ ਦਿਨਾਂ ਲਈ?",
     "howManyMachines": "ਕਿੰਨੀਆਂ ਮਸ਼ੀਨਾਂ? (ਵੱਧ ਤੋਂ ਵੱਧ {count})",
     "youWillPay": "ਕੁੱਲ ਭੁਗਤਾਨ:",
@@ -664,11 +665,16 @@
     "notAvailable": "ਇਹ ਮਸ਼ੀਨ ਇਸ ਵੇਲੇ ਕਿਰਾਏ 'ਤੇ ਉਪਲਬਧ ਨਹੀਂ ਹੈ।",
     "reviewsCount": "({count} ਸਮੀਖਿਆਵਾਂ)",
     "errorPastDate": "ਉਹ ਸ਼ੁਰੂਆਤੀ ਮਿਤੀ ਪਹਿਲਾਂ ਹੀ ਲੰਘ ਚੁੱਕੀ ਹੈ। ਕਿਰਪਾ ਕਰਕੇ ਅੱਜ ਜਾਂ ਬਾਅਦ ਦੀ ਮਿਤੀ ਚੁਣੋ।",
-    "errorDateOrder": "ਕਿਰਪਾ ਕਰਕੇ ਆਪਣੀਆਂ ਮਿਤੀਆਂ ਦੀ ਜਾਂਚ ਕਰੋ — ਸ਼ੁਰੂਆਤੀ ਮਿਤੀ ਅੰਤਿਮ ਮਿਤੀ ਤੋਂ ਪਹਿਲਾਂ ਹੋਣੀ ਚਾਹੀਦੀ ਹੈ।",
+    "errorDateOrder": "ਕਿਰਪਾ ਕਰਕੇ ਆਪਣਾ ਸਮਾਂ ਜਾਂਚੋ — ਸਮਾਪਤੀ ਸਮਾਂ ਸ਼ੁਰੂਆਤ ਤੋਂ ਬਾਅਦ ਹੋਣਾ ਚਾਹੀਦਾ ਹੈ।",
     "errorNotEnoughUnits": "ਉਹਨਾਂ ਮਿਤੀਆਂ ਲਈ ਲੋੜੀਂਦੀਆਂ ਮਸ਼ੀਨਾਂ ਖਾਲੀ ਨਹੀਂ ਹਨ। ਵੱਖਰੀਆਂ ਮਿਤੀਆਂ ਜਾਂ ਘੱਟ ਗਿਣਤੀ ਅਜ਼ਮਾਓ।",
     "errorValidation": "ਫਾਰਮ ਵਿੱਚ ਕੁਝ ਠੀਕ ਨਹੀਂ ਲੱਗ ਰਿਹਾ। ਕਿਰਪਾ ਕਰਕੇ ਆਪਣੀਆਂ ਮਿਤੀਆਂ ਦੀ ਜਾਂਚ ਕਰੋ ਅਤੇ ਦੁਬਾਰਾ ਕੋਸ਼ਿਸ਼ ਕਰੋ।",
     "paymentIncomplete": "ਬੁਕਿੰਗ ਬਣ ਗਈ ਹੈ ਪਰ ਭੁਗਤਾਨ ਪੂਰਾ ਨਹੀਂ ਹੋਇਆ। ਤੁਸੀਂ 'ਮੇਰੀ ਬੁਕਿੰਗ' ਤੋਂ ਭੁਗਤਾਨ ਕਰ ਸਕਦੇ ਹੋ।",
-    "bookingFailed": "ਬੁਕਿੰਗ ਪੂਰੀ ਨਹੀਂ ਹੋ ਸਕੀ। ਕਿਰਪਾ ਕਰਕੇ ਦੁਬਾਰਾ ਕੋਸ਼ਿਸ਼ ਕਰੋ।"
+    "bookingFailed": "ਬੁਕਿੰਗ ਪੂਰੀ ਨਹੀਂ ਹੋ ਸਕੀ। ਕਿਰਪਾ ਕਰਕੇ ਦੁਬਾਰਾ ਕੋਸ਼ਿਸ਼ ਕਰੋ।",
+    "fromTime": "ਤੋਂ",
+    "toTime": "ਤੱਕ",
+    "totalHours": "ਕੁੱਲ: {hours} ਘੰਟੇ",
+    "errorMinHours": "ਘੱਟੋ-ਘੱਟ 1 ਘੰਟੇ ਲਈ ਕਿਰਾਏ ਤੇ ਲਓ — ਸਮਾਪਤੀ ਸਮਾਂ ਸ਼ੁਰੂਆਤ ਤੋਂ ਬਾਅਦ ਹੋਣਾ ਚਾਹੀਦਾ ਹੈ।",
+    "perHour": "/ ਘੰਟਾ"
   },
   "machineryBookings": {
     "title": "ਮੇਰੇ ਕਿਰਾਏ",
@@ -943,7 +949,8 @@
     "addDiscount": "ਛੂਟ ਸ਼ਾਮਲ ਕਰੋ",
     "minimumUnits": "ਘੱਟੋ-ਘੱਟ ਯੂਨਿਟ",
     "discountPercent": "ਛੂਟ %",
-    "removeDiscount": "ਛੂਟ ਹਟਾਓ"
+    "removeDiscount": "ਛੂਟ ਹਟਾਓ",
+    "perHour": "/ਘੰਟਾ"
   },
   "sellerLand": {
     "sellerHub": "ਵਿਕਰੇਤਾ ਕੇਂਦਰ",
@@ -1005,7 +1012,7 @@
     "modelPlaceholder": "ਜਿਵੇਂ ਕਿ 2023 ਮਾਡਲ",
     "totalUnits": "ਕੁੱਲ ਇਕਾਈਆਂ",
     "pricePerDay": "ਪ੍ਰਤੀ ਦਿਨ ਕਿਰਾਇਆ (₹)",
-    "bufferDays": "ਬਫਰ ਦਿਨ",
+    "bufferDays": "ਬੁਕਿੰਗਾਂ ਵਿਚਕਾਰ ਬਫਰ ਘੰਟੇ",
     "description": "ਵੇਰਵਾ",
     "photo": "ਫੋਟੋ",
     "addPhoto": "ਫੋਟੋ ਜੋੜੋ",
@@ -1018,7 +1025,8 @@
     "publishSuccessMsg": "{name} ਹੁਣ FarmVerse 'ਤੇ ਕਿਰਾਏ ਲਈ ਉਪਲਬਧ ਹੈ।",
     "viewMachineryRental": "ਮਸ਼ੀਨਰੀ ਕਿਰਾਇਆ ਵੇਖੋ",
     "uploadingMessage": "ਉਪਕਰਣ ਦੀ ਫੋਟੋ ਅੱਪਲੋਡ ਹੋ ਰਹੀ ਹੈ ਅਤੇ ਕਿਰਾਏ ਲਈ ਸੂਚੀ ਬਣਾਈ ਜਾ ਰਹੀ ਹੈ।",
-    "machineryPreviewAlt": "ਮਸ਼ੀਨਰੀ ਝਲਕ"
+    "machineryPreviewAlt": "ਮਸ਼ੀਨਰੀ ਝਲਕ",
+    "pricePerHour": "ਪ੍ਰਤੀ ਘੰਟਾ ਕਿਰਾਇਆ (₹)"
   },
   "addLand": {
     "title": "ਜ਼ਮੀਨ ਜੋੜੋ",

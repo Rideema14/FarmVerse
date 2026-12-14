@@ -139,7 +139,7 @@ export default function MachineryMarketplacePage() {
                 {m.rating.toFixed(1)} ({m.reviewCount})
               </p>
               <p className="mt-2 text-base font-bold text-ink-900">
-                {formatINR(m.pricePerDay)} <span className="text-xs font-normal text-ink-400">{t('common.perDay')}</span>
+                {formatINR(m.pricePerHour)} <span className="text-xs font-normal text-ink-400">{t('common.perHour')}</span>
               </p>
             </Link>
           ))}

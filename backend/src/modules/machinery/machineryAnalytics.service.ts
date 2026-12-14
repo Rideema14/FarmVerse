@@ -3,7 +3,7 @@ import prisma from '../../config/prisma';
 import type { MachineryAnalyticsQuery, CalendarQuery } from './machinery.validation';
 
 export async function getDashboard(sellerId: string) {
-  const today = new Date(new Date().toDateString());
+  const today = new Date();
 
   const [activeListings, totalListings, bookingsToFulfill, activeRentalsToday, revenueRows, revenue30dRows] = await Promise.all([
     prisma.machinery.count({ where: { sellerId, isActive: true } }),
@@ -97,14 +97,14 @@ export async function getAnalytics(sellerId: string, { days, topMachineryLimit }
     prisma.$queryRaw<{ bookedUnitDays: number }[]>(
       Prisma.sql`
         SELECT COALESCE(SUM(
-          mb.quantity * (LEAST(mb."endDate", ${to}::date) - GREATEST(mb."startDate", ${from}::date) + 1)
+          mb.quantity * GREATEST(EXTRACT(EPOCH FROM (LEAST(mb."endDate", ${to}::timestamp) - GREATEST(mb."startDate", ${from}::timestamp))) / 86400.0, 0)
         ), 0)::float AS "bookedUnitDays"
         FROM machinery_bookings mb
         JOIN machinery m ON m.id = mb."machineryId"
         WHERE m."sellerId" = ${sellerId}
           AND mb.status != 'CANCELLED'
-          AND mb."startDate" <= ${to}::date
-          AND mb."endDate" >= ${from}::date
+          AND mb."startDate" <= ${to}::timestamp
+          AND mb."endDate" >= ${from}::timestamp
       `
     ),
     prisma.machinery.aggregate({ where: { sellerId, isActive: true }, _sum: { totalUnits: true } }),

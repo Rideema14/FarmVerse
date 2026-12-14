@@ -97,7 +97,8 @@
     "of": "में से",
     "per": "प्रति",
     "range": "सीमा",
-    "noDataAvailable": "कोई डेटा उपलब्ध नहीं है"
+    "noDataAvailable": "कोई डेटा उपलब्ध नहीं है",
+    "perHour": "/ घंटा"
   },
   "home": {
     "greetingMorning": "शुभ प्रभात",
@@ -700,7 +701,8 @@
     "addDiscount": "छूट जोड़ें",
     "minimumUnits": "न्यूनतम इकाइयाँ",
     "discountPercent": "छूट %",
-    "removeDiscount": "छूट हटाएँ"
+    "removeDiscount": "छूट हटाएँ",
+    "perHour": "/घंटा"
   },
   "sellerLand": {
     "sellerHub": "विक्रेता हब",
@@ -762,7 +764,7 @@
     "modelPlaceholder": "उदा. 5050D",
     "totalUnits": "उपलब्ध कुल इकाइयां",
     "pricePerDay": "प्रति दिन किराया (₹)",
-    "bufferDays": "बुकिंग के बीच बफर दिन",
+    "bufferDays": "बुकिंग के बीच बफर घंटे",
     "description": "विवरण और विशेषताएं",
     "photo": "मशीनरी फोटो",
     "addPhoto": "फोटो अपलोड करने के लिए टैप करें",
@@ -775,7 +777,8 @@
     "publishSuccessMsg": "{name} अब FarmVerse पर किराए के लिए उपलब्ध है।",
     "viewMachineryRental": "मशीनरी किराया देखें",
     "uploadingMessage": "उपकरण की फोटो अपलोड हो रही है और किराए के लिए लिस्टिंग बनाई जा रही है।",
-    "machineryPreviewAlt": "मशीनरी पूर्वावलोकन"
+    "machineryPreviewAlt": "मशीनरी पूर्वावलोकन",
+    "pricePerHour": "प्रति घंटा किराया (₹)"
   },
   "addLand": {
     "title": "कृषि भूमि लिस्टिंग पोस्ट करें",
@@ -983,7 +986,7 @@
     "viewMyBookings": "मेरी बुकिंग देखें",
     "perDay": "/ दिन",
     "rentThisMachine": "यह मशीन किराए पर लें",
-    "whenNeeded": "आपको यह कब चाहिए?",
+    "whenNeeded": "किस तारीख को?",
     "howManyDays": "कितने दिनों के लिए?",
     "howManyMachines": "कितनी मशीनें? (अधिकतम {count})",
     "youWillPay": "भुगतान राशि:",
@@ -992,11 +995,16 @@
     "notAvailable": "यह मशीन अभी किराए पर उपलब्ध नहीं है।",
     "reviewsCount": "({count} समीक्षाएं)",
     "errorPastDate": "वह प्रारंभ तिथि पहले ही बीत चुकी है। कृपया आज या बाद की तारीख चुनें।",
-    "errorDateOrder": "कृपया अपनी तारीखें जांचें — प्रारंभ तिथि अंतिम तिथि से पहले होनी चाहिए।",
+    "errorDateOrder": "कृपया अपना समय जांचें — समाप्ति समय शुरुआत के बाद होना चाहिए।",
     "errorNotEnoughUnits": "उन तारीखों के लिए पर्याप्त मशीनें उपलब्ध नहीं हैं। अलग तारीखें या कम संख्या आज़माएं।",
     "errorValidation": "फॉर्म में कुछ सही नहीं लग रहा है। कृपया अपनी तारीखें जांचें और फिर कोशिश करें।",
     "paymentIncomplete": "बुकिंग बन गई है लेकिन भुगतान पूरा नहीं हुआ। आप 'मेरी बुकिंग' से भुगतान कर सकते हैं।",
-    "bookingFailed": "बुकिंग पूरी नहीं हो सकी। कृपया फिर कोशिश करें।"
+    "bookingFailed": "बुकिंग पूरी नहीं हो सकी। कृपया फिर कोशिश करें।",
+    "fromTime": "से",
+    "toTime": "तक",
+    "totalHours": "कुल: {hours} घंटे",
+    "errorMinHours": "कम से कम 1 घंटे के लिए किराये पर लें — समाप्ति समय शुरुआत के बाद होना चाहिए।",
+    "perHour": "/ घंटा"
   },
   "machineryBookings": {
     "title": "मेरे किराए",

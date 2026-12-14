@@ -24,9 +24,9 @@ function assertOwnership(machinery: { sellerId: string }, user: User) {
 function sortToOrderBy(sortBy: MachineryQuery['sortBy']): Prisma.MachineryOrderByWithRelationInput {
   switch (sortBy) {
     case 'price_asc':
-      return { pricePerDay: 'asc' };
+      return { pricePerHour: 'asc' };
     case 'price_desc':
-      return { pricePerDay: 'desc' };
+      return { pricePerHour: 'desc' };
     case 'rating':
       return { avgRating: 'desc' };
     case 'popular':
@@ -63,9 +63,9 @@ export async function listMachinery(query: MachineryQuery, requester?: User) {
   if (query.category) where.category = { slug: query.category };
   if (query.sellerId) where.sellerId = query.sellerId;
   if (query.minPrice !== undefined || query.maxPrice !== undefined) {
-    where.pricePerDay = {};
-    if (query.minPrice !== undefined) where.pricePerDay.gte = query.minPrice;
-    if (query.maxPrice !== undefined) where.pricePerDay.lte = query.maxPrice;
+    where.pricePerHour = {};
+    if (query.minPrice !== undefined) where.pricePerHour.gte = query.minPrice;
+    if (query.maxPrice !== undefined) where.pricePerHour.lte = query.maxPrice;
   }
 
   const hasDateFilter = Boolean(query.startDate && query.endDate);
@@ -97,8 +97,8 @@ export async function listMachinery(query: MachineryQuery, requester?: User) {
           SELECT SUM(mb.quantity) FROM machinery_bookings mb
           WHERE mb."machineryId" = m.id
             AND mb.status IN ('PENDING', 'CONFIRMED', 'ACTIVE', 'COMPLETED')
-            AND mb."endDate" >= (${query.startDate}::date - (m."bufferDays"::text || ' days')::interval)
-            AND mb."startDate" <= (${query.endDate}::date + (m."bufferDays"::text || ' days')::interval)
+            AND mb."endDate" >= (${query.startDate}::timestamp - (m."bufferDays"::text || ' hours')::interval)
+            AND mb."startDate" <= (${query.endDate}::timestamp + (m."bufferDays"::text || ' hours')::interval)
         ), 0) >= ${query.quantity}
     `
   );
@@ -140,8 +140,8 @@ export async function getMachineryBySlug(slug: string) {
 export async function getMachineryAvailability(machineryId: string, startDate: Date, endDate: Date, quantity: number) {
   const machinery = await prisma.machinery.findUnique({ where: { id: machineryId } });
   if (!machinery || !machinery.isActive) throw ApiError.notFound('Machinery listing not found.');
-  if (startDate < new Date(new Date().toDateString())) {
-    throw ApiError.badRequest('You cannot book a start date that has already passed. Please choose today or a later date.');
+  if (startDate < new Date()) {
+    throw ApiError.badRequest('You cannot book a start time that has already passed. Please choose a later time.');
   }
 
   const result = await checkAvailability(prisma, machineryId, machinery.totalUnits, machinery.bufferDays, startDate, endDate);

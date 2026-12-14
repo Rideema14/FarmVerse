@@ -6,7 +6,7 @@ import { env } from '../../config/env';
 import ApiError from '../../common/utils/ApiError';
 import { parsePagination, buildPaginationMeta } from '../../common/utils/pagination';
 import { emitOrderUpdate } from '../../config/socket';
-import { assertAvailable, countRentalDays } from './machineryAvailability.service';
+import { assertAvailable, countRentalHours, priceForHours } from './machineryAvailability.service';
 import type { CreateBookingInput, ListBookingsQuery, UpdateBookingStatusInput, CancelBookingInput } from './machinery.validation';
 
 const BOOKING_INCLUDE_DETAIL = {
@@ -73,9 +73,8 @@ async function runSerializable<T>(fn: (tx: Prisma.TransactionClient) => Promise<
 }
 
 export async function createBooking(userId: string, data: CreateBookingInput): Promise<BookingWithDetail> {
-  const today = new Date(new Date().toDateString());
-  if (data.startDate < today) {
-    throw ApiError.badRequest('You cannot book a start date that has already passed. Please choose today or a later date.');
+  if (data.startDate < new Date()) {
+    throw ApiError.badRequest('You cannot book a start time that has already passed. Please choose a later time.');
   }
 
   if (data.addressId) {
@@ -86,9 +85,9 @@ export async function createBooking(userId: string, data: CreateBookingInput): P
   const machinery = await prisma.machinery.findUnique({ where: { id: data.machineryId }, include: { discountTiers: true } });
   if (!machinery || !machinery.isActive) throw ApiError.notFound('Machinery listing not found.');
 
-  const rentalDays = countRentalDays(data.startDate, data.endDate);
-  const pricePerDay = Number(machinery.pricePerDay);
-  const baseSubtotal = pricePerDay * data.quantity * rentalDays;
+  const rentalHours = countRentalHours(data.startDate, data.endDate);
+  const pricePerHour = Number(machinery.pricePerHour);
+  const baseSubtotal = priceForHours(pricePerHour, rentalHours) * data.quantity;
 
   const tier = pickDiscountTier(machinery.discountTiers, data.quantity);
   const discountPercent = tier ? Number(tier.discountPercent) : 0;
@@ -114,7 +113,7 @@ export async function createBooking(userId: string, data: CreateBookingInput): P
         quantity: data.quantity,
         startDate: data.startDate,
         endDate: data.endDate,
-        pricePerDaySnapshot: pricePerDay,
+        pricePerHourSnapshot: pricePerHour,
         discountPercentApplied: discountPercent,
         subtotal,
         tax,

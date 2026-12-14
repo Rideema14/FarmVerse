@@ -94,7 +94,8 @@
     "max": "कमाल",
     "reset": "रीसेट",
     "increaseQuantity": "प्रमाण वाढवा",
-    "decreaseQuantity": "प्रमाण कमी करा"
+    "decreaseQuantity": "प्रमाण कमी करा",
+    "perHour": "/ तास"
   },
   "home": {
     "greetingMorning": "शुभ प्रभात",
@@ -655,7 +656,7 @@
     "viewMyBookings": "माझी बुकिंग्ज पहा",
     "perDay": "/ दिवस",
     "rentThisMachine": "हे यंत्र भाड्याने घ्या",
-    "whenNeeded": "कधी हवे आहे?",
+    "whenNeeded": "कोणत्या तारखेला?",
     "howManyDays": "किती दिवस?",
     "howManyMachines": "किती यंत्रे? (कमाल {count})",
     "youWillPay": "एकूण देय रक्कम:",
@@ -664,11 +665,16 @@
     "notAvailable": "हे यंत्र सध्या भाड्याने उपलब्ध नाही.",
     "reviewsCount": "({count} पुनरावलोकने)",
     "errorPastDate": "ती सुरुवातीची तारीख आधीच उलटून गेली आहे. कृपया आज किंवा नंतरची तारीख निवडा.",
-    "errorDateOrder": "कृपया तुमच्या तारखा तपासा — सुरुवातीची तारीख शेवटच्या तारखेपूर्वी असावी.",
+    "errorDateOrder": "कृपया तुमची वेळ तपासा — समाप्तीची वेळ सुरुवातीनंतर असावी.",
     "errorNotEnoughUnits": "त्या तारखांसाठी पुरेशी यंत्रे उपलब्ध नाहीत. वेगळ्या तारखा किंवा कमी संख्या वापरून पहा.",
     "errorValidation": "फॉर्ममध्ये काहीतरी बरोबर दिसत नाही. कृपया तुमच्या तारखा तपासा आणि पुन्हा प्रयत्न करा.",
     "paymentIncomplete": "बुकिंग तयार झाली आहे पण पेमेंट पूर्ण झाले नाही. तुम्ही 'माझी बुकिंग्ज' मधून पेमेंट करू शकता.",
-    "bookingFailed": "बुकिंग पूर्ण करता आली नाही. कृपया पुन्हा प्रयत्न करा."
+    "bookingFailed": "बुकिंग पूर्ण करता आली नाही. कृपया पुन्हा प्रयत्न करा.",
+    "fromTime": "पासून",
+    "toTime": "पर्यंत",
+    "totalHours": "एकूण: {hours} तास",
+    "errorMinHours": "किमान 1 तासासाठी भाड्याने घ्या — समाप्तीची वेळ सुरुवातीनंतर असावी.",
+    "perHour": "/ तास"
   },
   "machineryBookings": {
     "title": "माझी भाडी",
@@ -943,7 +949,8 @@
     "addDiscount": "सवलत जोडा",
     "minimumUnits": "किमान युनिट्स",
     "discountPercent": "सवलत %",
-    "removeDiscount": "सवलत काढा"
+    "removeDiscount": "सवलत काढा",
+    "perHour": "/तास"
   },
   "sellerLand": {
     "sellerHub": "विक्रेता केंद्र",
@@ -1005,7 +1012,7 @@
     "modelPlaceholder": "उदा. २०२३ मॉडेल",
     "totalUnits": "एकूण युनिट्स",
     "pricePerDay": "प्रति दिवस भाडे (₹)",
-    "bufferDays": "बफर दिवस",
+    "bufferDays": "बुकिंगमधील बफर तास",
     "description": "वर्णन",
     "photo": "फोटो",
     "addPhoto": "फोटो जोडा",
@@ -1018,7 +1025,8 @@
     "publishSuccessMsg": "{name} आता FarmVerse वर भाड्याने उपलब्ध आहे.",
     "viewMachineryRental": "यंत्रसामग्री भाडे पहा",
     "uploadingMessage": "उपकरणाचा फोटो अपलोड होत आहे आणि भाड्यासाठी सूची तयार होत आहे.",
-    "machineryPreviewAlt": "यंत्रसामग्री पूर्वावलोकन"
+    "machineryPreviewAlt": "यंत्रसामग्री पूर्वावलोकन",
+    "pricePerHour": "प्रति तास भाडे (₹)"
   },
   "addLand": {
     "title": "जमीन जोडा",

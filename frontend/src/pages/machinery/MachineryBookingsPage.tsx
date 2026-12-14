@@ -62,7 +62,7 @@ export default function MachineryBookingsPage() {
             <div className="min-w-0 flex-1">
               <p className="text-sm font-semibold text-ink-900">{formatMachineryName(booking.machineryName, language, booking.machineryTranslations)}</p>
               <p className="mt-0.5 text-xs text-ink-500">
-                {new Date(booking.startDate).toLocaleDateString(localeCode)} – {new Date(booking.endDate).toLocaleDateString(localeCode)}
+                {new Date(booking.startDate).toLocaleDateString(localeCode)} {new Date(booking.startDate).toLocaleTimeString(localeCode, { hour: '2-digit', minute: '2-digit' })} – {new Date(booking.endDate).toLocaleTimeString(localeCode, { hour: '2-digit', minute: '2-digit' })}
                 {booking.quantity > 1 ? ` · ${t('machineryBookings.machinesCount', { count: booking.quantity })}` : ''}
               </p>
               <div className="mt-1.5 flex items-center justify-between text-xs">

@@ -1434,8 +1434,8 @@ model Machinery {
   model       String?
 
   totalUnits     Int     @default(1) // fleet size — how many identical units the seller owns
-  pricePerDay    Decimal @db.Decimal(12, 2)
-  bufferDays     Int     @default(1) // recovery days required between bookings of the same unit(s)
+  pricePerHour    Decimal @db.Decimal(12, 2) // rental price per hour per unit
+  bufferDays     Int     @default(1) // recovery HOURS required between bookings of the same unit(s)
   specifications Json?
   latitude       Float?
   longitude      Float?
@@ -1498,10 +1498,10 @@ model MachineryBooking {
   address       Address?  @relation(fields: [addressId], references: [id])
 
   quantity  Int
-  startDate DateTime @db.Date
-  endDate   DateTime @db.Date
+  startDate DateTime // rental start (date + time)
+  endDate   DateTime // rental end (date + time)
 
-  pricePerDaySnapshot    Decimal @db.Decimal(12, 2)
+  pricePerHourSnapshot    Decimal @db.Decimal(12, 2)
   discountPercentApplied Decimal @default(0) @db.Decimal(5, 2)
   subtotal               Decimal @db.Decimal(12, 2)
   tax                    Decimal @default(0) @db.Decimal(12, 2)

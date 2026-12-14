@@ -97,7 +97,8 @@
     "of": "of",
     "per": "per",
     "range": "Range",
-    "noDataAvailable": "No data available"
+    "noDataAvailable": "No data available",
+    "perHour": "/ hour"
   },
   "home": {
     "greetingMorning": "Good Morning",
@@ -704,7 +705,8 @@
     "addDiscount": "Add discount",
     "minimumUnits": "Minimum units",
     "discountPercent": "Discount %",
-    "removeDiscount": "Remove discount"
+    "removeDiscount": "Remove discount",
+    "perHour": "/hour"
   },
   "sellerLand": {
     "sellerHub": "Seller Hub",
@@ -766,7 +768,7 @@
     "modelPlaceholder": "e.g. 5050D",
     "totalUnits": "Total Units Available",
     "pricePerDay": "Rental Price per Day (₹)",
-    "bufferDays": "Buffer Days Between Bookings",
+    "bufferDays": "Buffer Hours Between Bookings",
     "description": "Description & Features",
     "photo": "Machinery Photo",
     "addPhoto": "Tap to upload photo",
@@ -779,7 +781,8 @@
     "publishSuccessMsg": "{name} is now available for rent on FarmVerse.",
     "viewMachineryRental": "View Machinery Rental",
     "uploadingMessage": "Uploading equipment photo and creating listing for rent.",
-    "machineryPreviewAlt": "Machinery preview"
+    "machineryPreviewAlt": "Machinery preview",
+    "pricePerHour": "Rental Price per Hour (₹)"
   },
   "addLand": {
     "title": "Post Agricultural Land Listing",
@@ -987,7 +990,7 @@
     "viewMyBookings": "View My Bookings",
     "perDay": "/ day",
     "rentThisMachine": "Rent This Machine",
-    "whenNeeded": "When do you need it?",
+    "whenNeeded": "Which date?",
     "howManyDays": "How many days?",
     "howManyMachines": "How many machines? (up to {count})",
     "youWillPay": "You will pay:",
@@ -996,11 +999,16 @@
     "notAvailable": "This machine isn't available for rent right now.",
     "reviewsCount": "({count} reviews)",
     "errorPastDate": "That start date has already passed. Please pick today or a later date.",
-    "errorDateOrder": "Please check your dates — the start date should come before the end date.",
+    "errorDateOrder": "Please check your times — the end time should be after the start time.",
     "errorNotEnoughUnits": "Not enough machines are free for those dates. Try different dates or fewer units.",
     "errorValidation": "Something in the form doesn't look right. Please check your dates and try again.",
     "paymentIncomplete": "Booking created but payment did not complete. You can pay from My Bookings.",
-    "bookingFailed": "Could not complete the booking. Please try again."
+    "bookingFailed": "Could not complete the booking. Please try again.",
+    "fromTime": "From",
+    "toTime": "To",
+    "totalHours": "Total: {hours} hours",
+    "errorMinHours": "Minimum rental is 1 hour — choose an end time after the start time.",
+    "perHour": "/ hour"
   },
   "machineryBookings": {
     "title": "My Rentals",

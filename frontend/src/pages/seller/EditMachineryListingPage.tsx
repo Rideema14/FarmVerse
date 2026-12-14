@@ -22,7 +22,7 @@ export default function EditMachineryListingPage() {
   const [brand, setBrand] = useState('')
   const [model, setModel] = useState('')
   const [totalUnits, setTotalUnits] = useState('1')
-  const [pricePerDay, setPricePerDay] = useState('')
+  const [pricePerHour, setPricePerHour] = useState('')
   const [bufferDays, setBufferDays] = useState('1')
   const [description, setDescription] = useState('')
   const [imageFile, setImageFile] = useState<File | null>(null)
@@ -45,7 +45,7 @@ export default function EditMachineryListingPage() {
         setBrand(machine.brand ?? '')
         setModel(machine.model ?? '')
         setTotalUnits(String(machine.totalUnits))
-        setPricePerDay(String(machine.pricePerDay))
+        setPricePerHour(String(machine.pricePerHour))
         setBufferDays(String(machine.bufferDays))
         setDescription(machine.description ?? '')
         setDiscountTiers(machine.discountTiers.map((tier) => ({
@@ -89,7 +89,7 @@ export default function EditMachineryListingPage() {
 
   async function handleSubmit(event: FormEvent) {
     event.preventDefault()
-    if (!id || !listing || !categoryId || !name.trim() || !pricePerDay) return
+    if (!id || !listing || !categoryId || !name.trim() || !pricePerHour) return
     setSaving(true)
     setError('')
     try {
@@ -100,7 +100,7 @@ export default function EditMachineryListingPage() {
         brand: brand.trim() || undefined,
         model: model.trim() || undefined,
         totalUnits: Math.max(1, Number(totalUnits) || 1),
-        pricePerDay: Number(pricePerDay),
+        pricePerHour: Number(pricePerHour),
         bufferDays: Math.max(0, Number(bufferDays) || 0),
       })
 
@@ -154,7 +154,7 @@ export default function EditMachineryListingPage() {
           <TextField id="model" label={t('addMachinery.model')} value={model} onChange={(e) => setModel(e.target.value)} />
         </div>
         <div className="grid grid-cols-2 gap-3">
-          <TextField id="price" label={t('addMachinery.pricePerDay')} type="number" min={0.01} step="0.01" value={pricePerDay} onChange={(e) => setPricePerDay(e.target.value)} required />
+          <TextField id="price" label={t('addMachinery.pricePerHour')} type="number" min={0.01} step="0.01" value={pricePerHour} onChange={(e) => setPricePerHour(e.target.value)} required />
           <TextField id="units" label={t('addMachinery.totalUnits')} type="number" min={1} value={totalUnits} onChange={(e) => setTotalUnits(e.target.value)} required />
         </div>
         <TextField id="buffer" label={t('addMachinery.bufferDays')} type="number" min={0} max={30} value={bufferDays} onChange={(e) => setBufferDays(e.target.value)} />
@@ -183,12 +183,12 @@ export default function EditMachineryListingPage() {
 
         <label className="mt-4 flex w-full cursor-pointer flex-col items-center justify-center gap-2 rounded-2xl border-2 border-dashed border-ink-200 py-6 text-ink-500 hover:border-brand-300">
           {imagePreviewUrl ? <img src={imagePreviewUrl} alt={t('addMachinery.machineryPreviewAlt')} className="h-24 w-24 rounded-xl object-cover" /> : <ImagePlus className="h-7 w-7" />}
-          <span className="text-xs">{imagePreviewUrl ? t('addMachinery.photoAdded') : `${t('addMachinery.addPhoto')} · ${formatINR(listing.pricePerDay)}${t('sellerMachinery.perDay')}`}</span>
+          <span className="text-xs">{imagePreviewUrl ? t('addMachinery.photoAdded') : `${t('addMachinery.addPhoto')} · ${formatINR(listing.pricePerHour)}${t('sellerMachinery.perHour')}`}</span>
           <input type="file" accept="image/*" className="hidden" onChange={handleImagePick} />
         </label>
 
         {error && <p className="mt-3 text-sm font-medium text-danger-500">{error}</p>}
-        <Button type="submit" fullWidth loading={saving} disabled={!categoryId || !name.trim() || !pricePerDay} className="mt-5">
+        <Button type="submit" fullWidth loading={saving} disabled={!categoryId || !name.trim() || !pricePerHour} className="mt-5">
           <Save className="mr-1.5 h-4 w-4" /> {t('sellerMachinery.saveChanges')}
         </Button>
       </form>

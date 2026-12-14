@@ -1,0 +1,29 @@
+# Free, automatic daily Mandi price sync (GitHub Actions is free for this usage).
+# Setup: repo -> Settings -> Secrets and variables -> Actions -> add
+#   DATABASE_URL, DATA_GOV_IN_API_KEY, DATA_GOV_IN_RESOURCE_ID
+# Run it once by hand: Actions tab -> "Mandi price sync" -> Run workflow.
+name: Mandi price sync
+
+on:
+  schedule:
+    - cron: '30 20 * * *' # 02:00 AM IST
+  workflow_dispatch:
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm install --no-audit --no-fund
+      - run: npm run mandi:sync
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          DATA_GOV_IN_API_KEY: ${{ secrets.DATA_GOV_IN_API_KEY }}
+          DATA_GOV_IN_RESOURCE_ID: ${{ secrets.DATA_GOV_IN_RESOURCE_ID }}

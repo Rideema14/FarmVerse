@@ -21,7 +21,7 @@ export default function AddMachineryListingPage() {
   const [brand, setBrand] = useState('')
   const [model, setModel] = useState('')
   const [totalUnits, setTotalUnits] = useState('1')
-  const [pricePerDay, setPricePerDay] = useState('')
+  const [pricePerHour, setPricePerHour] = useState('')
   const [bufferDays, setBufferDays] = useState('1')
   const [description, setDescription] = useState('')
   const [imageFile, setImageFile] = useState<File | null>(null)
@@ -60,7 +60,7 @@ export default function AddMachineryListingPage() {
 
   async function handleSubmit(event: FormEvent) {
     event.preventDefault()
-    if (!name.trim() || !pricePerDay || !categoryId) return
+    if (!name.trim() || !pricePerHour || !categoryId) return
     setError('')
     setIsPublishing(true)
     try {
@@ -70,7 +70,7 @@ export default function AddMachineryListingPage() {
         brand: brand || undefined,
         model: model || undefined,
         totalUnits: Number(totalUnits) || 1,
-        pricePerDay: Number(pricePerDay),
+        pricePerHour: Number(pricePerHour),
         bufferDays: Number(bufferDays) || 0,
         description: description || undefined,
       })
@@ -140,7 +140,7 @@ export default function AddMachineryListingPage() {
         </div>
 
         <div className="grid grid-cols-2 gap-3">
-          <TextField id="price" label={t('addMachinery.pricePerDay')} type="number" value={pricePerDay} onChange={(e) => setPricePerDay(e.target.value)} required />
+          <TextField id="price" label={t('addMachinery.pricePerHour')} type="number" min={0.01} step="0.01" value={pricePerHour} onChange={(e) => setPricePerHour(e.target.value)} required />
           <TextField id="units" label={t('addMachinery.totalUnits')} type="number" min={1} value={totalUnits} onChange={(e) => setTotalUnits(e.target.value)} required />
         </div>
 
