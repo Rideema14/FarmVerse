@@ -1,4 +1,5 @@
 import cron from 'node-cron';
+import dns from 'node:dns/promises';
 import logger from '../common/utils/logger';
 import prisma from '../config/prisma';
 import { describeDataGovInError, fetchDataGovInRecords, isConnectionError } from '../modules/mandi/dataGovIn';
@@ -466,8 +467,16 @@ async function logMandiConnectivity(): Promise<void> {
       logger.warn(`🔎 Connectivity ${label}: FAILED — ${describeDataGovInError(error)}`);
     }
   };
+  try {
+    const addrs = await dns.lookup(new URL(BASE_URL).hostname, { all: true });
+    logger.info(`🔎 DNS api.data.gov.in -> ${addrs.map((a) => a.address).join(', ')}`);
+  } catch (error) {
+    logger.warn(`🔎 DNS api.data.gov.in: FAILED — ${describeDataGovInError(error)}`);
+  }
   await probe('control (example.com)', 'https://example.com');
-  await probe('data.gov.in', new URL(BASE_URL).origin);
+  await probe('api.data.gov.in https:443', new URL(BASE_URL).origin);
+  await probe('api.data.gov.in http:80', `http://${new URL(BASE_URL).host}`);
+  await probe('data.gov.in main site', 'https://data.gov.in');
 }
 
 export function startMandiDailyCron(): void {
@@ -489,7 +498,7 @@ export function startMandiDailyCron(): void {
   setTimeout(() => void syncWithRetry(), 60_000).unref();
 
   cron.schedule(
-    '41 15 * * *',
+    '0 2 * * *',
     async () => {
       logger.info('⏰ Mandi daily cron triggered');
 

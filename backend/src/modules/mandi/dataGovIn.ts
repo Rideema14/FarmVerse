@@ -58,7 +58,8 @@ export function isConnectionError(error: unknown): boolean {
 
 const MAX_ATTEMPTS = 3;
 
-export async function fetchDataGovInRecords(url: string): Promise<Record<string, unknown>[]> {
+export async function fetchDataGovInRecords(initialUrl: string): Promise<Record<string, unknown>[]> {
+  let url = initialUrl;
   let response: Response | undefined;
   for (let attempt = 1; attempt <= MAX_ATTEMPTS; attempt += 1) {
     try {
@@ -67,6 +68,12 @@ export async function fetchDataGovInRecords(url: string): Promise<Record<string,
       response = await fetch(url, { signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS), ...(dispatcher ? { dispatcher } : {}) } as RequestInit);
       break;
     } catch (error) {
+      // Opt-in last resort: if port 443 is refused, try plain http (port 80). The
+      // API key then travels unencrypted, so this stays off unless explicitly enabled.
+      if (process.env.DATA_GOV_IN_ALLOW_HTTP === 'true' && url.startsWith('https://') && isConnectionError(error)) {
+        url = url.replace('https://', 'http://');
+        continue;
+      }
       if (attempt === MAX_ATTEMPTS || !isConnectionError(error)) throw error;
       await new Promise((resolve) => setTimeout(resolve, 2000 * attempt));
     }
