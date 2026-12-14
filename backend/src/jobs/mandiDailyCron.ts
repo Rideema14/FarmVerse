@@ -429,7 +429,7 @@ export function startMandiDailyCron(): void {
   }
 
   cron.schedule(
-    '0 2 * * *',
+    '7 15 * * *',
     async () => {
       logger.info('⏰ Mandi daily cron triggered');
 
