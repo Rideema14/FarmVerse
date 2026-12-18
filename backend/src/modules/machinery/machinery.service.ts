@@ -24,13 +24,15 @@ function assertOwnership(machinery: { sellerId: string }, user: User) {
 function sortToOrderBy(sortBy: MachineryQuery['sortBy']): Prisma.MachineryOrderByWithRelationInput {
   switch (sortBy) {
     case 'price_asc':
-      return { pricePerDay: 'asc' };
+      return { pricePerHour: 'asc' };
     case 'price_desc':
-      return { pricePerDay: 'desc' };
+      return { pricePerHour: 'desc' };
     case 'rating':
       return { avgRating: 'desc' };
     case 'popular':
       return { viewCount: 'desc' };
+    case 'nearby':
+      return { createdAt: 'desc' };
     case 'newest':
     default:
       return { createdAt: 'desc' };
@@ -42,6 +44,22 @@ function sortToOrderBy(sortBy: MachineryQuery['sortBy']): Prisma.MachineryOrderB
 // Fine for now; a catalog that regularly exceeds this needs the whole
 // approach reworked into a single indexed query rather than two stages.
 const AVAILABILITY_CANDIDATE_CAP = 500;
+const EARTH_RADIUS_KM = 6371;
+
+function distanceKm(latitude: number, longitude: number, otherLatitude: number, otherLongitude: number): number {
+  const radians = (degrees: number) => degrees * Math.PI / 180;
+  const latitudeDelta = radians(otherLatitude - latitude);
+  const longitudeDelta = radians(otherLongitude - longitude);
+  const a = Math.sin(latitudeDelta / 2) ** 2
+    + Math.cos(radians(latitude)) * Math.cos(radians(otherLatitude)) * Math.sin(longitudeDelta / 2) ** 2;
+  return EARTH_RADIUS_KM * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+}
+
+function hasNearbyFilter(
+  query: MachineryQuery
+): query is MachineryQuery & { latitude: number; longitude: number; radiusKm: number } {
+  return query.latitude !== undefined && query.longitude !== undefined && query.radiusKm !== undefined;
+}
 
 export async function listMachinery(query: MachineryQuery, requester?: User) {
   const { page, limit, skip, take } = parsePagination(query);
@@ -63,14 +81,33 @@ export async function listMachinery(query: MachineryQuery, requester?: User) {
   if (query.category) where.category = { slug: query.category };
   if (query.sellerId) where.sellerId = query.sellerId;
   if (query.minPrice !== undefined || query.maxPrice !== undefined) {
-    where.pricePerDay = {};
-    if (query.minPrice !== undefined) where.pricePerDay.gte = query.minPrice;
-    if (query.maxPrice !== undefined) where.pricePerDay.lte = query.maxPrice;
+    where.pricePerHour = {};
+    if (query.minPrice !== undefined) where.pricePerHour.gte = query.minPrice;
+    if (query.maxPrice !== undefined) where.pricePerHour.lte = query.maxPrice;
+  }
+  const nearbyFilter = hasNearbyFilter(query);
+  if (nearbyFilter) {
+    const latitudeDelta = query.radiusKm / 111;
+    const longitudeDelta = Math.min(180, query.radiusKm / (111 * Math.max(Math.cos(query.latitude * Math.PI / 180), 0.01)));
+    where.latitude = { gte: Math.max(-90, query.latitude - latitudeDelta), lte: Math.min(90, query.latitude + latitudeDelta) };
+    where.longitude = { gte: Math.max(-180, query.longitude - longitudeDelta), lte: Math.min(180, query.longitude + longitudeDelta) };
   }
 
   const hasDateFilter = Boolean(query.startDate && query.endDate);
 
   if (!hasDateFilter) {
+    if (nearbyFilter) {
+      const nearbyItems = await prisma.machinery.findMany({
+        where,
+        include: MACHINERY_INCLUDE_SUMMARY,
+      });
+      const inRadius = nearbyItems.filter((item) => item.latitude !== null && item.longitude !== null
+        && distanceKm(query.latitude, query.longitude, item.latitude, item.longitude) <= query.radiusKm);
+      inRadius.sort((a, b) => distanceKm(query.latitude, query.longitude, a.latitude ?? 0, a.longitude ?? 0)
+        - distanceKm(query.latitude, query.longitude, b.latitude ?? 0, b.longitude ?? 0));
+      const items = inRadius.slice(skip, skip + take);
+      return { items, meta: buildPaginationMeta(page, limit, inRadius.length) };
+    }
     const [items, totalItems] = await Promise.all([
       prisma.machinery.findMany({ where, include: MACHINERY_INCLUDE_SUMMARY, orderBy: sortToOrderBy(query.sortBy), skip, take }),
       prisma.machinery.count({ where }),
@@ -82,7 +119,16 @@ export async function listMachinery(query: MachineryQuery, requester?: User) {
   // then filter/paginate that set by real availability via one raw query —
   // this is the piece Prisma's query builder can't express directly (a
   // correlated subquery summing overlapping bookings per row).
-  const candidates = await prisma.machinery.findMany({ where, select: { id: true }, take: AVAILABILITY_CANDIDATE_CAP });
+  const candidates = await prisma.machinery.findMany({
+    where,
+    select: { id: true, latitude: true, longitude: true },
+    take: nearbyFilter ? undefined : AVAILABILITY_CANDIDATE_CAP,
+  });
+  if (nearbyFilter) {
+    candidates.sort((a, b) => distanceKm(query.latitude, query.longitude, a.latitude ?? 0, a.longitude ?? 0)
+      - distanceKm(query.latitude, query.longitude, b.latitude ?? 0, b.longitude ?? 0));
+    candidates.splice(AVAILABILITY_CANDIDATE_CAP);
+  }
   const candidateIds = candidates.map((c) => c.id);
   if (candidateIds.length === 0) {
     return { items: [], meta: buildPaginationMeta(page, limit, 0) };
@@ -97,14 +143,28 @@ export async function listMachinery(query: MachineryQuery, requester?: User) {
           SELECT SUM(mb.quantity) FROM machinery_bookings mb
           WHERE mb."machineryId" = m.id
             AND mb.status IN ('PENDING', 'CONFIRMED', 'ACTIVE', 'COMPLETED')
-            AND mb."endDate" >= (${query.startDate}::date - (m."bufferDays"::text || ' days')::interval)
-            AND mb."startDate" <= (${query.endDate}::date + (m."bufferDays"::text || ' days')::interval)
+            AND mb."endDate" >= (${query.startDate}::timestamp - (m."bufferDays"::text || ' hours')::interval)
+            AND mb."startDate" <= (${query.endDate}::timestamp + (m."bufferDays"::text || ' hours')::interval)
         ), 0) >= ${query.quantity}
     `
   );
 
   const availableIds = availableRows.map((r) => r.id);
   const totalItems = availableIds.length;
+  if (nearbyFilter) {
+    const availableItems = await prisma.machinery.findMany({
+      where: { id: { in: availableIds } },
+      include: MACHINERY_INCLUDE_SUMMARY,
+    });
+    const inRadius = availableItems.filter((item) => item.latitude !== null && item.longitude !== null
+      && distanceKm(query.latitude, query.longitude, item.latitude, item.longitude) <= query.radiusKm);
+    inRadius.sort((a, b) => distanceKm(query.latitude, query.longitude, a.latitude ?? 0, a.longitude ?? 0)
+      - distanceKm(query.latitude, query.longitude, b.latitude ?? 0, b.longitude ?? 0));
+    return {
+      items: inRadius.slice(skip, skip + take),
+      meta: buildPaginationMeta(page, limit, inRadius.length),
+    };
+  }
   const pageIds = availableIds.slice(skip, skip + take);
 
   if (pageIds.length === 0) {
@@ -140,8 +200,8 @@ export async function getMachineryBySlug(slug: string) {
 export async function getMachineryAvailability(machineryId: string, startDate: Date, endDate: Date, quantity: number) {
   const machinery = await prisma.machinery.findUnique({ where: { id: machineryId } });
   if (!machinery || !machinery.isActive) throw ApiError.notFound('Machinery listing not found.');
-  if (startDate < new Date(new Date().toDateString())) {
-    throw ApiError.badRequest('You cannot book a start date that has already passed. Please choose today or a later date.');
+  if (startDate < new Date()) {
+    throw ApiError.badRequest('You cannot book a start time that has already passed. Please choose a later time.');
   }
 
   const result = await checkAvailability(prisma, machineryId, machinery.totalUnits, machinery.bufferDays, startDate, endDate);

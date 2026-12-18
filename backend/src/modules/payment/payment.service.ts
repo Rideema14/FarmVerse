@@ -6,6 +6,7 @@ import ApiError from '../../common/utils/ApiError';
 import { env } from '../../config/env';
 import { emitOrderUpdate } from '../../config/socket';
 import logger from '../../common/utils/logger';
+import { splitSellerAmount } from '../../common/utils/commission';
 
 function timingSafeEqualHex(a: string, b: string): boolean {
   const bufA = Buffer.from(a, 'hex');
@@ -49,6 +50,8 @@ export async function createPaymentForOrder(orderId: string, user: User) {
       razorpayPaymentId: null,
       razorpaySignature: null,
       failureReason: null,
+      sellerAmount: null,
+      commissionAmount: null,
     },
     create: {
       orderId: order.id,
@@ -79,17 +82,18 @@ interface MarkPaidInput {
 
 /** Shared by both the client-side verify endpoint and the server-side webhook. Idempotent. */
 async function markPaymentPaid({ razorpayOrderId, razorpayPaymentId, razorpaySignature, method }: MarkPaidInput) {
-  const payment = await prisma.payment.findUnique({ where: { razorpayOrderId } });
+  const payment = await prisma.payment.findUnique({ where: { razorpayOrderId }, include: { order: { select: { subtotal: true } } } });
   if (!payment) {
     logger.warn(`Payment webhook/verify for unknown razorpayOrderId=${razorpayOrderId}`);
     return null;
   }
   if (payment.status === 'PAID') return payment; // already processed — idempotent no-op
 
+  const { sellerAmount, commissionAmount } = splitSellerAmount(Number(payment.order.subtotal));
   const updatedOrder = await prisma.$transaction(async (tx) => {
     await tx.payment.update({
       where: { id: payment.id },
-      data: { status: 'PAID', razorpayPaymentId, razorpaySignature, method },
+      data: { status: 'PAID', razorpayPaymentId, razorpaySignature, method, sellerAmount, commissionAmount },
     });
     return tx.order.update({
       where: { id: payment.orderId },

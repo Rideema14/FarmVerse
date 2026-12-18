@@ -124,7 +124,7 @@ async function groundMachinery(message: string): Promise<string> {
 
   const machines = await prisma.machinery.findMany({
     where: { isActive: true },
-    select: { name: true, brand: true, model: true, pricePerDay: true, slug: true, category: { select: { name: true } } },
+    select: { name: true, brand: true, model: true, pricePerHour: true, slug: true, category: { select: { name: true } } },
     orderBy: { createdAt: 'desc' },
     take: 60,
   });
@@ -139,7 +139,7 @@ async function groundMachinery(message: string): Promise<string> {
   const lines = list.map(
     (m) =>
       `- ${m.name}${m.brand ? ` (${m.brand}${m.model ? ' ' + m.model : ''})` : ''} — ${m.category.name}, ` +
-      `₹${m.pricePerDay}/day (see /machinery/${m.slug} on the site)`
+      `₹${m.pricePerHour}/hour (see /machinery/${m.slug} on the site)`
   );
   return `MACHINERY RENTAL DATA (from our own database, ${filtered.length ? 'matching' : 'most recently listed'} ${list.length} result(s)):\n${lines.join('\n')}`;
 }

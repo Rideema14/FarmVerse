@@ -15,14 +15,14 @@ updates.
 | **Catalog** (`/categories`, `/products`, `/wishlist`) | Category/sub-category CRUD (admin), product CRUD with images (Cloudinary) and variants, search/filter/sort/pagination, nearby-products (Haversine distance), top-deals, reviews with rating aggregation + moderation, wishlist |
 | **Cart** (`/cart`) | Add/update/remove items, live price computation, stock checks |
 | **Orders** (`/orders`) | Checkout (cart → order, race-safe stock decrement, address selection), order history, status updates with full audit history, cancellation with stock restoration, live push over Socket.IO |
-| **Payments** (`/payments`) | Razorpay order creation, client-side signature verification, server-to-server webhook (idempotent, signature-verified against the raw payload) |
+| **Payments** (`/payments`) | Razorpay order creation, client-side signature verification, server-to-server webhook (idempotent, signature-verified against the raw payload); successful payments record the 20% platform commission and 80% seller share from the product subtotal without adding a commission charge to the buyer |
 | **Sellers** (`/sellers`) | Application/verification workflow (auto-promotes to the `SELLER` role on approval), profile with payout bank details + service area, dashboard (active listings, orders to fulfill, revenue), analytics (daily sales trend, top products, order-status breakdown), and a reviews inbox (`GET /sellers/reviews` — every review left on their products: reviewer name + photo, rating, comment, which product; this is what a frontend "Feedback" button/section for sellers should call) |
 | **Notifications & Feedback** (`/notifications`) | In-app + email notifications with per-user, per-type preferences (mute specific types, toggle channels globally); feedback submission (works anonymously or logged in), admin triage/response |
 | **Mandi Price Intelligence** (`/mandi`) | Markets + crops (admin-managed), price entry (single + bulk upload), state→district→market cascading filters, price history for charting, favorite markets, price threshold alerts (wired into the notification system above) — plus an *optional* sync from data.gov.in's real Agmarknet dataset, inactive until you supply your own API key |
 | **Weather Intelligence** (`/weather`) | Current conditions + up to 16-day forecast via Open-Meteo (free, no API key needed), DB-backed cache (`WeatherCache`) to avoid re-fetching the same location on every request |
 | **Admin Console** (`/admin`) | Platform-wide analytics (user/seller counts, total orders, GMV + monthly GMV trend, order-status breakdown), user management (list/search/filter, activate/deactivate, role changes), a cross-product review moderation queue, and product oversight that (unlike the public catalog) also shows inactive listings. Category CRUD, review approval actions, and the seller-verification console already existed in Catalog/Sellers — this module adds what didn't: user management and platform-wide analytics. |
 | **Seed Store** (`/seeds`) | A fully independent sub-marketplace — own categories, catalog (with variety/sowing-season/germination-rate fields, plus variants and images), reviews, wishlist, cart, checkout, orders with status tracking, and its own Razorpay integration (own webhook endpoint too). Deliberately *not* built by reusing `Product`/`Order` — the spec calls for genuinely separate structures, and the frontend's `SeedCartContext` already assumes that independence. The "AI seed advisor" mentioned alongside this in the spec is intentionally excluded — that belongs with AI Farm Advisory (3.9), which needs its own provider decision first. |
-| **Machinery & Equipment Rental** (`/machinery`) | Genuinely different problem from the other modules: availability isn't a stored counter, it's computed per date-range from overlapping bookings (with a mandatory buffer period between rentals). Booking creation runs in a `Serializable` Postgres transaction with retry-on-conflict, so two people can't book the last unit at the same time. Also: quantity-based discount tiers, direct booking (no cart — matches the spec's "detail modal → booking action" framing), cancellation, reviews, its own Razorpay integration, and seller analytics including a booking calendar and fleet utilization rate. See "Machinery Rental — the availability model" below for the actual math. |
+| **Machinery & Equipment Rental** (`/machinery`) | Nearby search, hourly availability, service-location booking, seller accept/reject, live owner GPS sharing during active service, reviews, and seller analytics. Booking creation runs in a `Serializable` Postgres transaction with retry-on-conflict. Razorpay payment is available only after service completion; successful payment records the 80% seller share and 20% platform commission. See "Machinery Rental — the availability model" below for availability and booking behavior. |
 
 Full endpoint list is in Swagger at `/api-docs` once the server is running.
 
@@ -40,12 +40,11 @@ pattern and the existing Prisma schema.
 
 This is the one module where "is it in stock" genuinely depends on *when* you're asking.
 A listing's `totalUnits` (fleet size) isn't decremented anywhere — availability for a
-given date range is computed live by summing the quantity of existing bookings that
+given time range is computed live by summing the quantity of existing bookings that
 conflict with that range, then subtracting from `totalUnits`. "Conflict" includes each
-listing's `bufferDays` (recovery time before the same units can go out again): a booking
-ending Day 5 with a 1-day buffer keeps those units unavailable through Day 6, so the
-earliest a new booking can start is Day 7. The exact overlap math is documented in
-`machineryAvailability.service.ts`.
+listing's `bufferDays` field (recovery HOURS before the same units can go out again):
+a booking ending at 14:00 with a 1-hour buffer keeps those units unavailable until
+15:00. The exact overlap math is documented in `machineryAvailability.service.ts`.
 
 Two consequences worth knowing:
 - **Search with date filters is a two-stage query**, not a single Prisma call: ordinary
@@ -68,6 +67,21 @@ Calendar API/service; nothing in the request suggested bookings should sync to
 someone's Google account, so I built the data a calendar-*style* UI needs instead. Say
 so if real Google Calendar sync (OAuth, writing events to a user's calendar) is
 actually what you meant, and I'll build that separately.
+
+Farmers can search machinery with saved coordinates within 50 km using their device location; the browser asks for
+permission only when they choose "Find nearby". Booking requests include a service
+location and start/end timestamps. Machine owners confirm or reject pending requests,
+then mark accepted services active and completed. While active, owners can explicitly
+share device GPS from the seller bookings page; the farmer's bookings page refreshes
+the latest reported coordinates and opens them in a map. Location sharing stops when
+the owner stops it, completes the booking, or leaves the page.
+
+Machinery payments are initiated only after the owner marks a service completed. The
+farmer pays the booking total through Razorpay; no separate platform commission is
+added. The backend records the 20% commission and 80% seller share on the service
+subtotal after verified payment. The seller's net share is included in the existing
+admin-managed payout balance; a completed Razorpay checkout does not itself trigger
+an automatic bank transfer.
 
 ## Seed Store routing — mount order matters
 

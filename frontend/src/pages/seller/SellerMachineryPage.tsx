@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import {
   BarChart3,
@@ -31,6 +31,7 @@ const STATUS_STYLE: Record<MachineryBookingStatus, string> = {
   confirmed: 'bg-brand-50 text-brand-700',
   active: 'bg-sky-50 text-sky-700',
   completed: 'bg-ink-100 text-ink-700',
+  rejected: 'bg-danger-50 text-danger-500',
   cancelled: 'bg-danger-50 text-danger-500',
 }
 
@@ -43,6 +44,7 @@ export default function SellerMachineryPage() {
     confirmed: t('machineryBookings.statusConfirmed'),
     active: t('machineryBookings.statusActive'),
     completed: t('machineryBookings.statusCompleted'),
+    rejected: t('machineryBookings.statusRejected'),
     cancelled: t('machineryBookings.statusCancelled'),
   }
   const [tab, setTab] = useState<Tab>('listings')
@@ -53,15 +55,22 @@ export default function SellerMachineryPage() {
   const [isLoading, setIsLoading] = useState(true)
   const [error, setError] = useState('')
   const [busyId, setBusyId] = useState<string | null>(null)
+  const [trackingBookingId, setTrackingBookingId] = useState<string | null>(null)
+  const locationWatchId = useRef<number | null>(null)
+  const lastLocationSentAt = useRef(0)
 
   const nextActions: Partial<Record<MachineryBookingStatus, { label: string; status: MachineryBookingStatus; variant: 'primary' | 'danger' }[]>> = {
     pending: [
       { label: t('sellerMachinery.confirm'), status: 'confirmed', variant: 'primary' },
-      { label: t('sellerMachinery.reject'), status: 'cancelled', variant: 'danger' },
+      { label: t('sellerMachinery.reject'), status: 'rejected', variant: 'danger' },
     ],
     confirmed: [{ label: t('sellerMachinery.markActive'), status: 'active', variant: 'primary' }],
     active: [{ label: t('sellerMachinery.markCompleted'), status: 'completed', variant: 'primary' }],
   }
+
+  useEffect(() => () => {
+    if (locationWatchId.current !== null) navigator.geolocation.clearWatch(locationWatchId.current)
+  }, [])
 
   const load = useCallback(async () => {
     if (!user) return
@@ -120,11 +129,48 @@ export default function SellerMachineryPage() {
     try {
       const updated = await machineryService.updateBookingStatus(booking.id, status)
       setBookings((prev) => prev.map((b) => (b.id === booking.id ? updated : b)))
+      if (status === 'completed' && trackingBookingId === booking.id) {
+        if (locationWatchId.current !== null) navigator.geolocation.clearWatch(locationWatchId.current)
+        locationWatchId.current = null
+        setTrackingBookingId(null)
+      }
     } catch (err) {
       setError(getApiErrorMessage(err, t('sellerMachinery.updateBookingFailed')))
     } finally {
       setBusyId(null)
     }
+  }
+
+  function toggleLocationSharing(booking: MachineryBooking) {
+    if (trackingBookingId === booking.id) {
+      if (locationWatchId.current !== null) navigator.geolocation.clearWatch(locationWatchId.current)
+      locationWatchId.current = null
+      setTrackingBookingId(null)
+      return
+    }
+    if (!navigator.geolocation) {
+      setError(t('sellerMachinery.locationUnavailable'))
+      return
+    }
+    if (locationWatchId.current !== null) navigator.geolocation.clearWatch(locationWatchId.current)
+    setError('')
+    lastLocationSentAt.current = 0
+    setTrackingBookingId(booking.id)
+    locationWatchId.current = navigator.geolocation.watchPosition(
+      (position) => {
+        if (Date.now() - lastLocationSentAt.current < 10000) return
+        lastLocationSentAt.current = Date.now()
+        machineryService.updateBookingLocation(booking.id, position.coords.latitude, position.coords.longitude)
+          .catch((err) => setError(getApiErrorMessage(err, t('sellerMachinery.locationUpdateFailed'))))
+      },
+      () => {
+        if (locationWatchId.current !== null) navigator.geolocation.clearWatch(locationWatchId.current)
+        locationWatchId.current = null
+        setTrackingBookingId(null)
+        setError(t('sellerMachinery.locationPermissionDenied'))
+      },
+      { enableHighAccuracy: true, maximumAge: 5000, timeout: 15000 },
+    )
   }
 
   if (isLoading) {
@@ -208,7 +254,7 @@ export default function SellerMachineryPage() {
                 <div className="min-w-0 flex-1">
                   <p className="line-clamp-1 text-sm font-medium text-ink-900">{formatMachineryName(listing.name, language, listing.translations)}</p>
                   <p className="text-xs text-ink-400">
-                    {formatINR(listing.pricePerDay)}{t('sellerMachinery.perDay')} · {listing.totalUnits > 1 ? t('sellerMachinery.machinesCountPlural', { count: listing.totalUnits }) : t('sellerMachinery.machinesCount', { count: listing.totalUnits })}
+                    {formatINR(listing.pricePerHour)}{t('sellerMachinery.perHour')} · {listing.totalUnits > 1 ? t('sellerMachinery.machinesCountPlural', { count: listing.totalUnits }) : t('sellerMachinery.machinesCount', { count: listing.totalUnits })}
                   </p>
                 </div>
                 <span
@@ -268,9 +314,10 @@ export default function SellerMachineryPage() {
                     {booking.renterPhone ? ` · ${booking.renterPhone}` : ''}
                   </p>
                   <p className="mt-0.5 text-xs text-ink-500">
-                    {new Date(booking.startDate).toLocaleDateString(localeCode)} – {new Date(booking.endDate).toLocaleDateString(localeCode)}
+                    {new Date(booking.startDate).toLocaleDateString(localeCode)} {new Date(booking.startDate).toLocaleTimeString(localeCode, { hour: '2-digit', minute: '2-digit' })} – {new Date(booking.endDate).toLocaleTimeString(localeCode, { hour: '2-digit', minute: '2-digit' })}
                     {booking.quantity > 1 ? ` · ${t('sellerMachinery.machinesCountPlural', { count: booking.quantity })}` : ''}
                   </p>
+                  <p className="mt-0.5 text-xs text-ink-500">{booking.serviceLocation}</p>
                 </div>
                 <span className={cn('shrink-0 rounded-full px-2 py-0.5 text-[11px] font-semibold capitalize', STATUS_STYLE[booking.status])}>
                   {bookingStatusLabels[booking.status] || booking.status}
@@ -281,6 +328,14 @@ export default function SellerMachineryPage() {
                 <span className="text-sm font-semibold text-ink-800">{formatINR(booking.totalPrice)}</span>
                 <span className="text-[11px] text-ink-400">#{booking.bookingNumber}</span>
               </div>
+              {booking.paymentStatus === 'PAID' && booking.sellerAmount !== undefined && booking.commissionAmount !== undefined && (
+                <p className="mt-1 text-xs text-ink-500">
+                  {t('sellerMachinery.payoutBreakdown', {
+                    seller: formatINR(booking.sellerAmount),
+                    commission: formatINR(booking.commissionAmount),
+                  })}
+                </p>
+              )}
 
               {nextActions[booking.status] && (
                 <div className="mt-3 flex gap-2">
@@ -299,6 +354,15 @@ export default function SellerMachineryPage() {
                     </button>
                   ))}
                 </div>
+              )}
+              {booking.status === 'active' && (
+                <button
+                  type="button"
+                  onClick={() => toggleLocationSharing(booking)}
+                  className="mt-3 w-full rounded-full border border-brand-200 bg-brand-50 py-2 text-xs font-semibold text-brand-700 hover:bg-brand-100"
+                >
+                  {trackingBookingId === booking.id ? t('sellerMachinery.stopSharingLocation') : t('sellerMachinery.shareLocation')}
+                </button>
               )}
             </div>
           ))}

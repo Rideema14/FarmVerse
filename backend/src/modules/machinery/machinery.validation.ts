@@ -20,7 +20,7 @@ export const machineryCreateSchema = z.object({
   brand: z.string().trim().max(100).optional(),
   model: z.string().trim().max(100).optional(),
   totalUnits: z.coerce.number().int().positive().default(1),
-  pricePerDay: z.coerce.number().positive(),
+  pricePerHour: z.coerce.number().positive(),
   bufferDays: z.coerce.number().int().min(0).max(30).default(1),
   specifications: z.record(z.any()).optional(),
   latitude: z.coerce.number().min(-90).max(90).optional(),
@@ -48,8 +48,18 @@ export const machineryQuerySchema = z
     sellerId: z.string().uuid().optional(),
     startDate: z.coerce.date().optional(),
     endDate: z.coerce.date().optional(),
+    latitude: z.coerce.number().min(-90).max(90).optional(),
+    longitude: z.coerce.number().min(-180).max(180).optional(),
+    radiusKm: z.coerce.number().positive().max(500).optional(),
     quantity: z.coerce.number().int().positive().default(1),
-    sortBy: z.enum(['newest', 'price_asc', 'price_desc', 'rating', 'popular']).default('newest'),
+    sortBy: z.enum(['newest', 'price_asc', 'price_desc', 'rating', 'popular', 'nearby']).default('newest'),
+  })
+  .refine((data) => {
+    const locationFields = [data.latitude, data.longitude, data.radiusKm];
+    return locationFields.every((value) => value === undefined) || locationFields.every((value) => value !== undefined);
+  }, {
+    message: 'Provide latitude, longitude, and radius together to search nearby.',
+    path: ['latitude'],
   })
   .refine((data) => !(data.startDate && data.endDate) || data.startDate <= data.endDate, {
     message: 'Please choose an end date that is on or after the start date.',
@@ -63,28 +73,43 @@ export const availabilityQuerySchema = z
     endDate: z.coerce.date(),
     quantity: z.coerce.number().int().positive().default(1),
   })
-  .refine((data) => data.startDate <= data.endDate, {
-    message: 'Please choose an end date that is on or after the start date.',
+  .refine((data) => data.startDate < data.endDate, {
+    message: 'Please choose an end time that is after the start time.',
     path: ['startDate'],
   });
 export type AvailabilityQuery = z.infer<typeof availabilityQuerySchema>;
 
+// startDate / endDate are full ISO timestamps (chosen date + from-time / to-time).
 export const createBookingSchema = z
   .object({
     machineryId: z.string().uuid(),
     quantity: z.coerce.number().int().positive().default(1),
     startDate: z.coerce.date(),
     endDate: z.coerce.date(),
+    serviceLocation: z.string().trim().min(3).max(500),
     addressId: z.string().uuid().optional(),
     notes: z.string().trim().max(500).optional(),
   })
-  .refine((data) => data.startDate <= data.endDate, {
-    message: 'Please choose an end date that is on or after the start date.',
-    path: ['startDate'],
+  .refine((data) => data.startDate < data.endDate, {
+    message: 'Please choose an end time that is after the start time.',
+    path: ['endDate'],
+  })
+  .refine((data) => data.endDate.getTime() - data.startDate.getTime() >= 60 * 60 * 1000, {
+    message: 'Minimum rental is 1 hour.',
+    path: ['endDate'],
   });
 export type CreateBookingInput = z.infer<typeof createBookingSchema>;
 
-export const MACHINERY_BOOKING_STATUSES = ['PENDING', 'CONFIRMED', 'ACTIVE', 'COMPLETED', 'CANCELLED'] as const;
+export const MACHINERY_BOOKING_STATUSES = ['PENDING', 'CONFIRMED', 'ACTIVE', 'COMPLETED', 'REJECTED', 'CANCELLED'] as const;
+export type MachineryBookingStatus = (typeof MACHINERY_BOOKING_STATUSES)[number];
+export const MACHINERY_BOOKING_TRANSITIONS: Record<MachineryBookingStatus, readonly MachineryBookingStatus[]> = {
+  PENDING: ['CONFIRMED', 'REJECTED'],
+  CONFIRMED: ['ACTIVE', 'CANCELLED'],
+  ACTIVE: ['COMPLETED'],
+  COMPLETED: [],
+  REJECTED: [],
+  CANCELLED: [],
+};
 
 export const updateBookingStatusSchema = z.object({
   status: z.enum(MACHINERY_BOOKING_STATUSES),
@@ -106,6 +131,12 @@ export const cancelBookingSchema = z.object({
   reason: z.string().trim().max(500).optional(),
 });
 export type CancelBookingInput = z.infer<typeof cancelBookingSchema>;
+
+export const updateBookingLocationSchema = z.object({
+  latitude: z.coerce.number().min(-90).max(90),
+  longitude: z.coerce.number().min(-180).max(180),
+});
+export type UpdateBookingLocationInput = z.infer<typeof updateBookingLocationSchema>;
 
 export const machineryReviewSchema = z.object({
   rating: z.coerce.number().int().min(1).max(5),

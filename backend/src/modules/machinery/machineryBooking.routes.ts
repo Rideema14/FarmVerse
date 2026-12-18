@@ -9,6 +9,7 @@ import {
   updateBookingStatusSchema,
   listBookingsQuerySchema,
   cancelBookingSchema,
+  updateBookingLocationSchema,
 } from './machinery.validation';
 
 const router = Router();
@@ -22,7 +23,7 @@ router.use(authenticate);
  * /machinery/bookings:
  *   post:
  *     tags: [Machinery]
- *     summary: Book machinery for a date range and create a Razorpay payment for it
+ *     summary: Request a machinery booking; pay only after the service is completed
  */
 router.post('/', validate({ body: createBookingSchema }), controller.create);
 
@@ -35,6 +36,13 @@ router.patch(
   authorize('SELLER', 'ADMIN'),
   validate({ params: idParamSchema, body: updateBookingStatusSchema }),
   controller.updateStatus
+);
+
+router.patch(
+  '/:id/location',
+  authorize('SELLER', 'ADMIN'),
+  validate({ params: idParamSchema, body: updateBookingLocationSchema }),
+  controller.updateLocation
 );
 
 router.post('/:id/cancel', validate({ params: idParamSchema, body: cancelBookingSchema }), controller.cancel);

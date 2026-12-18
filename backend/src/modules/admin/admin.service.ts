@@ -197,12 +197,10 @@ export async function listAllProducts(query: AdminProductsQuery) {
 // There's no payment-gateway payout API wired up (e.g. Razorpay Route), so
 // an admin transfers a seller's earnings manually (bank transfer/UPI) and
 // records it here as an audit trail. A seller's outstanding "balance" is
-// now defined by the settlement system (requirement #26): revenue from
-// their product orders + DELIVERED seed orders + COMPLETED machinery
-// bookings ONLY counts once a settlement has decided PAY_SELLER for that
-// order (either the automatic happy-path settlement, or an explicit admin
-// decision) — a merely-DELIVERED order with an open dispute or a
-// DELIVERY_FAILED order no longer counts on its own.
+// Product revenue is defined by the settlement system (requirement #26):
+// delivered orders count only after PAY_SELLER is decided. Seed orders count
+// when delivered; machinery counts only after service completion and payment,
+// using the recorded net seller share.
 
 interface SellerBalance {
   totalEarned: number;
@@ -225,10 +223,11 @@ async function computeSellerBalance(sellerId: string): Promise<SellerBalance> {
       WHERE s."sellerId" = ${sellerId} AND so.status = 'DELIVERED'
     ),
     machinery_revenue AS (
-      SELECT COALESCE(SUM(mb."totalAmount"), 0) AS revenue
+      SELECT COALESCE(SUM(mp."sellerAmount"), 0) AS revenue
       FROM machinery_bookings mb
       JOIN machinery m ON m.id = mb."machineryId"
-      WHERE m."sellerId" = ${sellerId} AND mb.status = 'COMPLETED'
+      JOIN machinery_payments mp ON mp."bookingId" = mb.id
+      WHERE m."sellerId" = ${sellerId} AND mb.status = 'COMPLETED' AND mp.status = 'PAID'
     ),
     paid_out AS (
       SELECT COALESCE(SUM(amount), 0) AS paid
@@ -280,10 +279,11 @@ export async function getSellerBalances(query: SellerBalancesQuery) {
         GROUP BY s."sellerId"
       ),
       machinery_revenue AS (
-        SELECT m."sellerId" AS "sellerId", SUM(mb."totalAmount") AS revenue
+        SELECT m."sellerId" AS "sellerId", SUM(mp."sellerAmount") AS revenue
         FROM machinery_bookings mb
         JOIN machinery m ON m.id = mb."machineryId"
-        WHERE mb.status = 'COMPLETED'
+        JOIN machinery_payments mp ON mp."bookingId" = mb.id
+        WHERE mb.status = 'COMPLETED' AND mp.status = 'PAID'
         GROUP BY m."sellerId"
       ),
       paid_out AS (

@@ -94,7 +94,8 @@
     "max": "મહત્તમ",
     "reset": "રીસેટ",
     "increaseQuantity": "જથ્થો વધારો",
-    "decreaseQuantity": "જથ્થો ઘટાડો"
+    "decreaseQuantity": "જથ્થો ઘટાડો",
+    "perHour": "/ કલાક"
   },
   "home": {
     "greetingMorning": "સુપ્રભાત",
@@ -461,6 +462,11 @@
     "priceLowToHigh": "કિંમત: ઓછી થી વધુ",
     "priceHighToLow": "કિંમત: વધુ થી ઓછી",
     "highestRated": "સર્વોચ્ચ રેટિંગ",
+    "nearest": "સૌથી નજીક",
+    "findNearby": "નજીકમાં શોધો",
+    "showAllMachines": "બધાં મશીનો બતાવો",
+    "locationUnavailable": "આ ઉપકરણ પર સ્થાન ઉપલબ્ધ નથી.",
+    "locationPermissionDenied": "નજીકનાં મશીનો શોધવા માટે સ્થાનની મંજૂરી આપો.",
     "noMachineryFound": "કોઈ મશીનરી મળી નથી",
     "noMachineryHint": "શોધ શબ્દ બદલીને જુઓ.",
     "couldNotLoad": "મશીનરી લોડ થઈ શકી નથી."
@@ -650,12 +656,14 @@
     "backToMachinery": "મશીનરી પર પાછા જાઓ",
     "machineNotFound": "મશીન મળ્યું નથી.",
     "bookingConfirmed": "બુકિંગ કન્ફર્મ થયું!",
+    "bookingRequested": "બુકિંગ વિનંતી મોકલાઈ!",
     "bookingNumber": "બુકિંગ #{number}",
     "browseMore": "વધુ મશીન જુઓ",
     "viewMyBookings": "મારા બુકિંગ જુઓ",
     "perDay": "/ દિવસ",
     "rentThisMachine": "આ મશીન ભાડે લો",
-    "whenNeeded": "ક્યારે જરૂર છે?",
+    "whenNeeded": "કઈ તારીખે?",
+    "serviceLocation": "સેવા ક્યાં જોઈએ છે?",
     "howManyDays": "કેટલા દિવસ?",
     "howManyMachines": "કેટલા મશીન? (મહત્તમ {count})",
     "youWillPay": "કુલ ચૂકવવાપાત્ર રકમ:",
@@ -664,11 +672,16 @@
     "notAvailable": "આ મશીન હાલમાં ભાડે ઉપલબ્ધ નથી.",
     "reviewsCount": "({count} સમીક્ષાઓ)",
     "errorPastDate": "તે શરૂઆતની તારીખ પહેલેથી જ પસાર થઈ ગઈ છે. કૃપા કરીને આજની અથવા પછીની તારીખ પસંદ કરો.",
-    "errorDateOrder": "કૃપા કરીને તમારી તારીખો તપાસો — શરૂઆતની તારીખ અંતિમ તારીખ પહેલાં હોવી જોઈએ.",
+    "errorDateOrder": "કૃપા કરીને તમારો સમય તપાસો — સમાપ્તિ સમય શરૂઆત પછી હોવો જોઈએ.",
     "errorNotEnoughUnits": "તે તારીખો માટે પૂરતી મશીનો ઉપલબ્ધ નથી. અલગ તારીખો અથવા ઓછી સંખ્યા અજમાવો.",
     "errorValidation": "ફોર્મમાં કંઈક બરાબર લાગતું નથી. કૃપા કરીને તમારી તારીખો તપાસો અને ફરી પ્રયાસ કરો.",
     "paymentIncomplete": "બુકિંગ બની ગયું છે પણ ચુકવણી પૂર્ણ થઈ નથી. તમે 'મારી બુકિંગ' માંથી ચુકવણી કરી શકો છો.",
-    "bookingFailed": "બુકિંગ પૂર્ણ થઈ શકી નથી. કૃપા કરીને ફરી પ્રયાસ કરો."
+    "bookingFailed": "બુકિંગ પૂર્ણ થઈ શકી નથી. કૃપા કરીને ફરી પ્રયાસ કરો.",
+    "fromTime": "થી",
+    "toTime": "સુધી",
+    "totalHours": "કુલ: {hours} કલાક",
+    "errorMinHours": "ઓછામાં ઓછા 1 કલાક માટે ભાડે લો — સમાપ્તિ સમય શરૂઆત પછી હોવો જોઈએ.",
+    "perHour": "/ કલાક"
   },
   "machineryBookings": {
     "title": "મારા ભાડા",
@@ -679,7 +692,12 @@
     "statusConfirmed": "પુષ્ટિ થયેલ",
     "statusActive": "સક્રિય",
     "statusCompleted": "પૂર્ણ",
-    "statusCancelled": "રદ"
+    "statusRejected": "નકારાયું",
+    "statusCancelled": "રદ",
+    "trackMachine": "મશીન ટ્રૅક કરો",
+    "payForService": "{amount} ચૂકવો",
+    "processingPayment": "ચુકવણી થઈ રહી છે…",
+    "paymentFailed": "ચુકવણી પૂર્ણ થઈ શકી નથી."
   },
   "mandiAlerts": {
     "title": "ભાવ એલર્ટ",
@@ -912,6 +930,7 @@
     "outOnRentToday": "આજે ભાડે આપેલ",
     "earnings30d": "૩૦ દિવસની કમાણી",
     "totalEarnings": "કુલ કમાણી",
+    "payoutBreakdown": "તમારો 80% હિસ્સો: {seller} · સ્માર્ટ કૃષિ કમિશન: {commission}",
     "myMachineryTab": "મારા મશીનો",
     "bookingsTab": "બુકિંગ",
     "bookingsTabPending": "બાકી બુકિંગ",
@@ -930,6 +949,11 @@
     "reject": "નકારો",
     "markActive": "સક્રિય કરો",
     "markCompleted": "પૂર્ણ",
+    "shareLocation": "લાઇવ સ્થાન શેર કરો",
+    "stopSharingLocation": "સ્થાન શેર કરવાનું બંધ કરો",
+    "locationUnavailable": "આ ઉપકરણ પર સ્થાન શેર કરી શકાતું નથી.",
+    "locationPermissionDenied": "મશીનનું લાઇવ સ્થાન શેર કરવા માટે સ્થાનની મંજૂરી આપો.",
+    "locationUpdateFailed": "મશીનનું સ્થાન અપડેટ થઈ શક્યું નથી.",
     "loadDataFailed": "તમારો મશીનરી ડેટા લોડ થઈ શક્યો નથી.",
     "updateListingFailed": "આ યાદી અપડેટ થઈ શકી નથી.",
     "deleteListingFailed": "આ યાદી કાઢી શકાઈ નથી. જો તેમાં બુકિંગ હોય તો તેને નિષ્ક્રિય કરો.",
@@ -943,7 +967,8 @@
     "addDiscount": "ડિસ્કાઉન્ટ ઉમેરો",
     "minimumUnits": "ન્યૂનતમ યુનિટ્સ",
     "discountPercent": "ડિસ્કાઉન્ટ %",
-    "removeDiscount": "ડિસ્કાઉન્ટ દૂર કરો"
+    "removeDiscount": "ડિસ્કાઉન્ટ દૂર કરો",
+    "perHour": "/કલાક"
   },
   "sellerLand": {
     "sellerHub": "વિક્રેતા કેન્દ્ર",
@@ -1005,7 +1030,7 @@
     "modelPlaceholder": "દા.ત. 2023 મોડલ",
     "totalUnits": "કુલ એકમો",
     "pricePerDay": "પ્રતિ દિવસ ભાડું (₹)",
-    "bufferDays": "બફર દિવસો",
+    "bufferDays": "બુકિંગ વચ્ચે બફર કલાક",
     "description": "વર્ણન",
     "photo": "ફોટો",
     "addPhoto": "ફોટો ઉમેરો",
@@ -1018,7 +1043,14 @@
     "publishSuccessMsg": "{name} હવે FarmVerse પર ભાડે ઉપલબ્ધ છે.",
     "viewMachineryRental": "મશીનરી ભાડું જુઓ",
     "uploadingMessage": "સાધનનો ફોટો અપલોડ થઈ રહ્યો છે અને ભાડા માટે યાદી બનાવવામાં આવી રહી છે.",
-    "machineryPreviewAlt": "મશીનરી પૂર્વાવલોકન"
+    "machineryPreviewAlt": "મશીનરી પૂર્વાવલોકન",
+    "pricePerHour": "પ્રતિ કલાક ભાડું (₹)",
+    "latitude": "મશીનનું અક્ષાંશ",
+    "longitude": "મશીનનું રેખાંશ",
+    "useCurrentLocation": "વર્તમાન સ્થાન વાપરો",
+    "locationUnavailable": "આ ઉપકરણ પર સ્થાન ઉપલબ્ધ નથી.",
+    "locationPermissionDenied": "મશીનનું સ્થાન સાચવવા માટે સ્થાનની મંજૂરી આપો.",
+    "locationPairRequired": "અક્ષાંશ અને રેખાંશ બંને ભરો અથવા બંને ખાલી રાખો."
   },
   "addLand": {
     "title": "જમીન ઉમેરો",
@@ -1176,7 +1208,23 @@
     "analysisComplete": "વિશ્લેષણ પૂર્ણ થયું",
     "confidence": "{confidence} ચોકસાઈ",
     "recommendedAction": "સૂચવેલ ઉપચાર",
-    "warnings": "ચેતવણીઓ"
+    "warnings": "ચેતવણીઓ",
+    "fertilizersTitle": "વપરાયેલાં ખાતર (વૈકલ્પિક)",
+    "fertilizersHint": "વધુ સચોટ નિદાન માટે તાજેતરમાં આપેલાં ખાતર પસંદ કરો.",
+    "fertilizerOther": "અન્ય ખાતર (વૈકલ્પિક)",
+    "fertilizerAnalysis": "ખાતર વિશ્લેષણ",
+    "fert": {
+      "urea": "યુરિયા",
+      "dap": "ડીએપી",
+      "npk": "એનપીકે કોમ્પ્લેક્સ",
+      "mop": "એમઓપી (પોટાશ)",
+      "ssp": "એસએસપી",
+      "zinc": "ઝિંક સલ્ફેટ",
+      "fym": "છાણિયું ખાતર / કમ્પોસ્ટ",
+      "vermi": "વર્મીકમ્પોસ્ટ",
+      "bio": "જૈવિક ખાતર",
+      "none": "કંઈ વાપર્યું નથી"
+    }
   },
   "cropRotation": {
     "title": "પાક ફેરબદલી આયોજક",

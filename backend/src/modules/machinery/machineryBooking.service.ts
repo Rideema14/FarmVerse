@@ -5,9 +5,10 @@ import prisma from '../../config/prisma';
 import { env } from '../../config/env';
 import ApiError from '../../common/utils/ApiError';
 import { parsePagination, buildPaginationMeta } from '../../common/utils/pagination';
-import { emitOrderUpdate } from '../../config/socket';
-import { assertAvailable, countRentalDays } from './machineryAvailability.service';
-import type { CreateBookingInput, ListBookingsQuery, UpdateBookingStatusInput, CancelBookingInput } from './machinery.validation';
+import { emitMachineryLocationUpdate, emitOrderUpdate } from '../../config/socket';
+import { assertAvailable, countRentalHours, priceForHours } from './machineryAvailability.service';
+import { MACHINERY_BOOKING_TRANSITIONS } from './machinery.validation';
+import type { CreateBookingInput, ListBookingsQuery, UpdateBookingStatusInput, CancelBookingInput, UpdateBookingLocationInput } from './machinery.validation';
 
 const BOOKING_INCLUDE_DETAIL = {
   machinery: { select: { id: true, name: true, slug: true, sellerId: true, bufferDays: true, translations: true } },
@@ -73,9 +74,8 @@ async function runSerializable<T>(fn: (tx: Prisma.TransactionClient) => Promise<
 }
 
 export async function createBooking(userId: string, data: CreateBookingInput): Promise<BookingWithDetail> {
-  const today = new Date(new Date().toDateString());
-  if (data.startDate < today) {
-    throw ApiError.badRequest('You cannot book a start date that has already passed. Please choose today or a later date.');
+  if (data.startDate < new Date()) {
+    throw ApiError.badRequest('You cannot book a start time that has already passed. Please choose a later time.');
   }
 
   if (data.addressId) {
@@ -86,9 +86,9 @@ export async function createBooking(userId: string, data: CreateBookingInput): P
   const machinery = await prisma.machinery.findUnique({ where: { id: data.machineryId }, include: { discountTiers: true } });
   if (!machinery || !machinery.isActive) throw ApiError.notFound('Machinery listing not found.');
 
-  const rentalDays = countRentalDays(data.startDate, data.endDate);
-  const pricePerDay = Number(machinery.pricePerDay);
-  const baseSubtotal = pricePerDay * data.quantity * rentalDays;
+  const rentalHours = countRentalHours(data.startDate, data.endDate);
+  const pricePerHour = Number(machinery.pricePerHour);
+  const baseSubtotal = priceForHours(pricePerHour, rentalHours) * data.quantity;
 
   const tier = pickDiscountTier(machinery.discountTiers, data.quantity);
   const discountPercent = tier ? Number(tier.discountPercent) : 0;
@@ -111,10 +111,11 @@ export async function createBooking(userId: string, data: CreateBookingInput): P
         machineryId: machinery.id,
         userId,
         addressId: data.addressId,
+        serviceLocation: data.serviceLocation,
         quantity: data.quantity,
         startDate: data.startDate,
         endDate: data.endDate,
-        pricePerDaySnapshot: pricePerDay,
+        pricePerHourSnapshot: pricePerHour,
         discountPercentApplied: discountPercent,
         subtotal,
         tax,
@@ -150,7 +151,7 @@ export async function listBookings(user: User, query: ListBookingsQuery) {
       include: {
         machinery: { select: { id: true, name: true, slug: true, sellerId: true, translations: true } },
         user: { select: { id: true, name: true, phone: true, profileImage: true } },
-        payment: { select: { status: true, method: true } },
+        payment: { select: { status: true, method: true, sellerAmount: true, commissionAmount: true } },
       },
       orderBy: { createdAt: 'desc' },
       skip,
@@ -176,8 +177,8 @@ export async function updateBookingStatus(bookingId: string, user: User, { statu
   if (user.role !== 'ADMIN' && booking.machinery.sellerId !== user.id) {
     throw ApiError.forbidden('You do not have permission to update this booking.');
   }
-  if (['COMPLETED', 'CANCELLED'].includes(booking.status)) {
-    throw ApiError.badRequest(`Booking is already ${booking.status.toLowerCase()} and cannot be changed further.`);
+  if (!MACHINERY_BOOKING_TRANSITIONS[booking.status].includes(status)) {
+    throw ApiError.badRequest(`Booking cannot move from ${booking.status} to ${status}.`);
   }
 
   const updated = await prisma.machineryBooking.update({
@@ -187,6 +188,42 @@ export async function updateBookingStatus(bookingId: string, user: User, { statu
   });
 
   emitOrderUpdate({ id: updated.id, orderNumber: updated.bookingNumber, status: updated.status, updatedAt: updated.updatedAt, userId: updated.userId });
+  return updated;
+}
+
+export async function updateBookingLocation(bookingId: string, user: User, location: UpdateBookingLocationInput) {
+  const booking = await prisma.machineryBooking.findUnique({
+    where: { id: bookingId },
+    include: { machinery: { select: { sellerId: true } } },
+  });
+  if (!booking) throw ApiError.notFound('Booking not found.');
+  if (user.role !== 'ADMIN' && booking.machinery.sellerId !== user.id) {
+    throw ApiError.forbidden('You do not have permission to update this booking location.');
+  }
+  if (booking.status !== 'ACTIVE') {
+    throw ApiError.badRequest('Location can only be shared while the machinery service is active.');
+  }
+
+  const updated = await prisma.machineryBooking.update({
+    where: { id: bookingId },
+    data: {
+      trackingLatitude: location.latitude,
+      trackingLongitude: location.longitude,
+      trackingUpdatedAt: new Date(),
+    },
+    select: { id: true, userId: true, bookingNumber: true, trackingLatitude: true, trackingLongitude: true, trackingUpdatedAt: true },
+  });
+  if (updated.trackingLatitude === null || updated.trackingLongitude === null || updated.trackingUpdatedAt === null) {
+    throw ApiError.internal('Could not persist the machinery location.');
+  }
+  emitMachineryLocationUpdate({
+    bookingId: updated.id,
+    bookingNumber: updated.bookingNumber,
+    userId: updated.userId,
+    latitude: updated.trackingLatitude,
+    longitude: updated.trackingLongitude,
+    updatedAt: updated.trackingUpdatedAt,
+  });
   return updated;
 }
 

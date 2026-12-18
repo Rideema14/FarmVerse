@@ -6,6 +6,7 @@ import ApiError from '../../common/utils/ApiError';
 import { env } from '../../config/env';
 import { emitOrderUpdate } from '../../config/socket';
 import logger from '../../common/utils/logger';
+import { splitSellerAmount } from '../../common/utils/commission';
 
 function timingSafeEqualHex(a: string, b: string): boolean {
   const bufA = Buffer.from(a, 'hex');
@@ -26,6 +27,9 @@ export async function createMachineryPaymentForBooking(bookingId: string, user: 
   if (booking.status === 'CANCELLED') {
     throw ApiError.badRequest('Cannot create a payment for a cancelled booking.');
   }
+  if (booking.status !== 'COMPLETED') {
+    throw ApiError.badRequest('Payment is available only after the machinery service is completed.');
+  }
 
   const amountInPaise = Math.round(Number(booking.totalAmount) * 100);
 
@@ -45,6 +49,8 @@ export async function createMachineryPaymentForBooking(bookingId: string, user: 
       razorpayPaymentId: null,
       razorpaySignature: null,
       failureReason: null,
+      sellerAmount: null,
+      commissionAmount: null,
     },
     create: {
       bookingId: booking.id,
@@ -74,33 +80,22 @@ interface MarkPaidInput {
 }
 
 async function markMachineryPaymentPaid({ razorpayOrderId, razorpayPaymentId, razorpaySignature, method }: MarkPaidInput) {
-  const payment = await prisma.machineryPayment.findUnique({ where: { razorpayOrderId } });
+  const payment = await prisma.machineryPayment.findUnique({
+    where: { razorpayOrderId },
+    include: { booking: { select: { subtotal: true } } },
+  });
   if (!payment) {
     logger.warn(`Machinery payment webhook/verify for unknown razorpayOrderId=${razorpayOrderId}`);
     return null;
   }
   if (payment.status === 'PAID') return payment; // idempotent no-op
 
-  const updatedBooking = await prisma.$transaction(async (tx) => {
+  const { sellerAmount, commissionAmount } = splitSellerAmount(Number(payment.booking.subtotal));
+  await prisma.$transaction(async (tx) => {
     await tx.machineryPayment.update({
       where: { id: payment.id },
-      data: { status: 'PAID', razorpayPaymentId, razorpaySignature, method },
+      data: { status: 'PAID', razorpayPaymentId, razorpaySignature, method, sellerAmount, commissionAmount },
     });
-    return tx.machineryBooking.update({
-      where: { id: payment.bookingId },
-      data: {
-        status: 'CONFIRMED',
-        statusHistory: { create: { status: 'CONFIRMED', note: 'Payment received.' } },
-      },
-    });
-  });
-
-  emitOrderUpdate({
-    id: updatedBooking.id,
-    orderNumber: updatedBooking.bookingNumber,
-    status: updatedBooking.status,
-    updatedAt: updatedBooking.updatedAt,
-    userId: updatedBooking.userId,
   });
   return payment;
 }

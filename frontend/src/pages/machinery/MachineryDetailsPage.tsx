@@ -4,7 +4,6 @@ import { CheckCircle2, ChevronLeft, Loader2, MapPin, Star, Tractor, User } from 
 import { Button } from '@/components/common/Button'
 import { TextField } from '@/components/common/FormField'
 import { machineryService, type MachineryListing } from '@/services/machineryService'
-import { paymentService } from '@/services/paymentService'
 import { getApiErrorMessage } from '@/services/api'
 import { useAuth } from '@/context/AuthContext'
 import { useMachinery } from '@/context/MachineryContext'
@@ -12,17 +11,21 @@ import { useLanguage } from '@/context/LanguageContext'
 import { formatINR } from '@/utils/format'
 import { formatCategoryName, formatMachineryDescription, formatMachineryName } from '@/utils/localize'
 
-function addDaysToDateString(dateStr: string, days: number): string {
-  const [year, month, day] = dateStr.split('-').map(Number)
-  const d = new Date(Date.UTC(year, month - 1, day))
-  d.setUTCDate(d.getUTCDate() + days)
-  return d.toISOString().slice(0, 10)
+/** Local date (YYYY-MM-DD) + time (HH:mm) -> Date in the user's own timezone. */
+function toLocalDate(dateStr: string, timeStr: string): Date {
+  return new Date(`${dateStr}T${timeStr}`)
+}
+
+function todayString(): string {
+  const d = new Date()
+  const pad = (n: number) => String(n).padStart(2, '0')
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`
 }
 
 function friendlyBookingError(message: string, t: (key: any, params?: Record<string, string | number>) => string): string {
   const m = message.toLowerCase()
   if (m.includes('past')) return t('machineryDetails.errorPastDate')
-  if (m.includes('start') && m.includes('end')) return t('machineryDetails.errorDateOrder')
+  if ((m.includes('start') && m.includes('end')) || m.includes('after the start') || m.includes('minimum')) return t('machineryDetails.errorDateOrder')
   if (m.includes('available') || m.includes('unit')) return t('machineryDetails.errorNotEnoughUnits')
   if (m.includes('validation')) return t('machineryDetails.errorValidation')
   return message
@@ -30,7 +33,7 @@ function friendlyBookingError(message: string, t: (key: any, params?: Record<str
 
 export default function MachineryDetailsPage() {
   const { slug } = useParams<{ slug: string }>()
-  const { user, isAuthenticated } = useAuth()
+  const { isAuthenticated } = useAuth()
   const { refresh: refreshBookings } = useMachinery()
   const { t, language } = useLanguage()
   const navigate = useNavigate()
@@ -39,12 +42,18 @@ export default function MachineryDetailsPage() {
   const [isLoading, setIsLoading] = useState(true)
   const [notFound, setNotFound] = useState(false)
 
-  const [startDate, setStartDate] = useState('')
-  const [days, setDays] = useState(1)
+  const [date, setDate] = useState('')
+  const [fromTime, setFromTime] = useState('09:00')
+  const [toTime, setToTime] = useState('17:00')
   const [quantity, setQuantity] = useState(1)
+  const [serviceLocation, setServiceLocation] = useState('')
   const [isBooking, setIsBooking] = useState(false)
   const [error, setError] = useState('')
   const [confirmed, setConfirmed] = useState<{ bookingNumber: string; total: number } | null>(null)
+
+  const start = toLocalDate(date || todayString(), fromTime || '00:00')
+  const end = toLocalDate(date || todayString(), toTime || '00:00')
+  const hours = date ? (end.getTime() - start.getTime()) / 3_600_000 : 0
 
   useEffect(() => {
     if (!slug) return
@@ -88,37 +97,29 @@ export default function MachineryDetailsPage() {
 
   async function handleSubmit(event: FormEvent) {
     event.preventDefault()
-    if (!machine || !startDate) return
+    if (!machine || !date) return
     if (!isAuthenticated) {
       navigate('/login')
+      return
+    }
+    if (!(hours >= 1)) {
+      setError(t('machineryDetails.errorMinHours'))
+      return
+    }
+    if (start.getTime() < Date.now()) {
+      setError(t('machineryDetails.errorPastDate'))
       return
     }
     setError('')
     setIsBooking(true)
     try {
-      const endDate = addDaysToDateString(startDate, Math.max(1, days) - 1)
-      const { booking, razorpayOrderId, amount } = await machineryService.createBooking({
+      const booking = await machineryService.createBooking({
         machineryId: machine.id,
-        startDate,
-        endDate,
+        startDate: start.toISOString(),
+        endDate: end.toISOString(),
+        serviceLocation,
         quantity,
       })
-
-      if (razorpayOrderId && amount) {
-        try {
-          await paymentService.openCheckout({
-            razorpayOrderId,
-            amountInRupees: amount,
-            name: user?.name ?? '',
-            email: user?.email,
-            phone: user?.phone,
-            description: `Rental — ${formatMachineryName(machine.name, language, machine.translations)}`,
-            verifyEndpoint: '/machinery/payments/verify',
-          })
-        } catch (payErr) {
-          setError(getApiErrorMessage(payErr, t('machineryDetails.paymentIncomplete')))
-        }
-      }
 
       await refreshBookings()
       setConfirmed({ bookingNumber: booking.bookingNumber, total: booking.totalPrice })
@@ -135,7 +136,7 @@ export default function MachineryDetailsPage() {
         <span className="mb-4 flex h-16 w-16 items-center justify-center rounded-2xl bg-brand-50 text-brand-600">
           <CheckCircle2 className="h-8 w-8" aria-hidden="true" />
         </span>
-        <h1 className="text-xl">{t('machineryDetails.bookingConfirmed')}</h1>
+        <h1 className="text-xl">{t('machineryDetails.bookingRequested')}</h1>
         <p className="mt-1 text-sm text-ink-500">
           {formatMachineryName(machine.name, language, machine.translations)} — {formatINR(confirmed.total)}
         </p>
@@ -150,7 +151,7 @@ export default function MachineryDetailsPage() {
     )
   }
 
-  const total = machine.pricePerDay * Math.max(1, days) * Math.max(1, quantity)
+  const total = hours >= 1 ? machine.pricePerHour * hours * Math.max(1, quantity) : 0
 
   return (
     <div className="mx-auto max-w-lg px-4 py-5 md:px-6 md:py-8">
@@ -185,25 +186,31 @@ export default function MachineryDetailsPage() {
         </span>
       </div>
       <p className="mt-3 text-2xl font-bold text-ink-900">
-        {formatINR(machine.pricePerDay)} <span className="text-sm font-normal text-ink-400">{t('machineryDetails.perDay')}</span>
+        {formatINR(machine.pricePerHour)} <span className="text-sm font-normal text-ink-400">{t('machineryDetails.perHour')}</span>
       </p>
       {machine.description && <p className="mt-3 text-sm leading-relaxed text-ink-600">{formatMachineryDescription(machine.description, language, machine.translations)}</p>}
 
       {machine.available ? (
         <form onSubmit={handleSubmit} className="mt-6 rounded-2xl border border-ink-100 bg-surface p-4">
           <h2 className="mb-3 text-sm font-semibold text-ink-800">{t('machineryDetails.rentThisMachine')}</h2>
+          <TextField id="rental-date" label={t('machineryDetails.whenNeeded')} type="date" min={todayString()} value={date} onChange={(e) => setDate(e.target.value)} required />
           <div className="grid grid-cols-2 gap-3">
-            <TextField id="start-date" label={t('machineryDetails.whenNeeded')} type="date" value={startDate} onChange={(e) => setStartDate(e.target.value)} required />
-            <TextField
-              id="days"
-              label={t('machineryDetails.howManyDays')}
-              type="number"
-              min={1}
-              value={days}
-              onChange={(e) => setDays(Math.max(1, Number(e.target.value) || 1))}
-              required
-            />
+            <TextField id="from-time" label={t('machineryDetails.fromTime')} type="time" step={900} value={fromTime} onChange={(e) => setFromTime(e.target.value)} required />
+            <TextField id="to-time" label={t('machineryDetails.toTime')} type="time" step={900} value={toTime} onChange={(e) => setToTime(e.target.value)} required />
           </div>
+          <TextField
+            id="service-location"
+            label={t('machineryDetails.serviceLocation')}
+            value={serviceLocation}
+            onChange={(e) => setServiceLocation(e.target.value)}
+            required
+            maxLength={500}
+          />
+          {date && (
+            <p className="mb-3 text-xs text-ink-500">
+              {hours >= 1 ? t('machineryDetails.totalHours', { hours: Number.isInteger(hours) ? hours : hours.toFixed(1) }) : t('machineryDetails.errorMinHours')}
+            </p>
+          )}
           {machine.totalUnits > 1 && (
             <TextField
               id="quantity"

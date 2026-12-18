@@ -94,7 +94,8 @@
     "max": "कमाल",
     "reset": "रीसेट",
     "increaseQuantity": "प्रमाण वाढवा",
-    "decreaseQuantity": "प्रमाण कमी करा"
+    "decreaseQuantity": "प्रमाण कमी करा",
+    "perHour": "/ तास"
   },
   "home": {
     "greetingMorning": "शुभ प्रभात",
@@ -461,6 +462,11 @@
     "priceLowToHigh": "किंमत: कमी ते जास्त",
     "priceHighToLow": "किंमत: जास्त ते कमी",
     "highestRated": "उच्चतम रेट केलेले",
+    "nearest": "सर्वात जवळचे",
+    "findNearby": "जवळपास शोधा",
+    "showAllMachines": "सर्व यंत्रे दाखवा",
+    "locationUnavailable": "या डिव्हाइसवर लोकेशन उपलब्ध नाही.",
+    "locationPermissionDenied": "जवळची यंत्रे शोधण्यासाठी लोकेशनची परवानगी द्या.",
     "noMachineryFound": "कोणतीही यंत्रसामग्री आढळली नाही",
     "noMachineryHint": "शोध संज्ञा बदलून पहा.",
     "couldNotLoad": "यंत्रसामग्री लोड करता आली नाही."
@@ -650,12 +656,14 @@
     "backToMachinery": "यंत्रसामग्रीकडे परत जा",
     "machineNotFound": "यंत्र सापडले नाही.",
     "bookingConfirmed": "बुकिंग निश्चित झाले!",
+    "bookingRequested": "बुकिंगची विनंती पाठवली!",
     "bookingNumber": "बुकिंग #{number}",
     "browseMore": "अधिक यंत्रे पहा",
     "viewMyBookings": "माझी बुकिंग्ज पहा",
     "perDay": "/ दिवस",
     "rentThisMachine": "हे यंत्र भाड्याने घ्या",
-    "whenNeeded": "कधी हवे आहे?",
+    "whenNeeded": "कोणत्या तारखेला?",
+    "serviceLocation": "सेवा कुठे हवी आहे?",
     "howManyDays": "किती दिवस?",
     "howManyMachines": "किती यंत्रे? (कमाल {count})",
     "youWillPay": "एकूण देय रक्कम:",
@@ -664,11 +672,16 @@
     "notAvailable": "हे यंत्र सध्या भाड्याने उपलब्ध नाही.",
     "reviewsCount": "({count} पुनरावलोकने)",
     "errorPastDate": "ती सुरुवातीची तारीख आधीच उलटून गेली आहे. कृपया आज किंवा नंतरची तारीख निवडा.",
-    "errorDateOrder": "कृपया तुमच्या तारखा तपासा — सुरुवातीची तारीख शेवटच्या तारखेपूर्वी असावी.",
+    "errorDateOrder": "कृपया तुमची वेळ तपासा — समाप्तीची वेळ सुरुवातीनंतर असावी.",
     "errorNotEnoughUnits": "त्या तारखांसाठी पुरेशी यंत्रे उपलब्ध नाहीत. वेगळ्या तारखा किंवा कमी संख्या वापरून पहा.",
     "errorValidation": "फॉर्ममध्ये काहीतरी बरोबर दिसत नाही. कृपया तुमच्या तारखा तपासा आणि पुन्हा प्रयत्न करा.",
     "paymentIncomplete": "बुकिंग तयार झाली आहे पण पेमेंट पूर्ण झाले नाही. तुम्ही 'माझी बुकिंग्ज' मधून पेमेंट करू शकता.",
-    "bookingFailed": "बुकिंग पूर्ण करता आली नाही. कृपया पुन्हा प्रयत्न करा."
+    "bookingFailed": "बुकिंग पूर्ण करता आली नाही. कृपया पुन्हा प्रयत्न करा.",
+    "fromTime": "पासून",
+    "toTime": "पर्यंत",
+    "totalHours": "एकूण: {hours} तास",
+    "errorMinHours": "किमान 1 तासासाठी भाड्याने घ्या — समाप्तीची वेळ सुरुवातीनंतर असावी.",
+    "perHour": "/ तास"
   },
   "machineryBookings": {
     "title": "माझी भाडी",
@@ -679,7 +692,12 @@
     "statusConfirmed": "निश्चित",
     "statusActive": "सक्रिय",
     "statusCompleted": "पूर्ण",
-    "statusCancelled": "रद्द"
+    "statusRejected": "नाकारले",
+    "statusCancelled": "रद्द",
+    "trackMachine": "यंत्राचा मागोवा घ्या",
+    "payForService": "{amount} भरा",
+    "processingPayment": "पेमेंट सुरू आहे…",
+    "paymentFailed": "पेमेंट पूर्ण करता आले नाही."
   },
   "mandiAlerts": {
     "title": "भाव अलर्ट",
@@ -912,6 +930,7 @@
     "outOnRentToday": "आज भाड्यावर असलेले",
     "earnings30d": "३० दिवसांची कमाई",
     "totalEarnings": "एकूण कमाई",
+    "payoutBreakdown": "तुमचा 80% हिस्सा: {seller} · स्मार्ट कृषी कमिशन: {commission}",
     "myMachineryTab": "माझी यंत्रे",
     "bookingsTab": "बुकिंग्ज",
     "bookingsTabPending": "प्रलंबित बुकिंग्ज",
@@ -930,6 +949,11 @@
     "reject": "नाकारा",
     "markActive": "सक्रिय करा",
     "markCompleted": "पूर्ण झाले",
+    "shareLocation": "थेट लोकेशन शेअर करा",
+    "stopSharingLocation": "लोकेशन शेअर करणे थांबवा",
+    "locationUnavailable": "या डिव्हाइसवर लोकेशन शेअर करता येत नाही.",
+    "locationPermissionDenied": "यंत्राचे थेट लोकेशन शेअर करण्यासाठी लोकेशनची परवानगी द्या.",
+    "locationUpdateFailed": "यंत्राचे लोकेशन अपडेट करता आले नाही.",
     "loadDataFailed": "तुमचा यंत्रसामग्री डेटा लोड करता आला नाही.",
     "updateListingFailed": "ही सूची अपडेट करता आली नाही.",
     "deleteListingFailed": "ही सूची हटवता आली नाही. जर त्यात बुकिंग्ज असतील तर ती निष्क्रिय करा.",
@@ -943,7 +967,8 @@
     "addDiscount": "सवलत जोडा",
     "minimumUnits": "किमान युनिट्स",
     "discountPercent": "सवलत %",
-    "removeDiscount": "सवलत काढा"
+    "removeDiscount": "सवलत काढा",
+    "perHour": "/तास"
   },
   "sellerLand": {
     "sellerHub": "विक्रेता केंद्र",
@@ -1005,7 +1030,7 @@
     "modelPlaceholder": "उदा. २०२३ मॉडेल",
     "totalUnits": "एकूण युनिट्स",
     "pricePerDay": "प्रति दिवस भाडे (₹)",
-    "bufferDays": "बफर दिवस",
+    "bufferDays": "बुकिंगमधील बफर तास",
     "description": "वर्णन",
     "photo": "फोटो",
     "addPhoto": "फोटो जोडा",
@@ -1018,7 +1043,14 @@
     "publishSuccessMsg": "{name} आता FarmVerse वर भाड्याने उपलब्ध आहे.",
     "viewMachineryRental": "यंत्रसामग्री भाडे पहा",
     "uploadingMessage": "उपकरणाचा फोटो अपलोड होत आहे आणि भाड्यासाठी सूची तयार होत आहे.",
-    "machineryPreviewAlt": "यंत्रसामग्री पूर्वावलोकन"
+    "machineryPreviewAlt": "यंत्रसामग्री पूर्वावलोकन",
+    "pricePerHour": "प्रति तास भाडे (₹)",
+    "latitude": "यंत्राचे अक्षांश",
+    "longitude": "यंत्राचे रेखांश",
+    "useCurrentLocation": "सध्याचे लोकेशन वापरा",
+    "locationUnavailable": "या डिव्हाइसवर लोकेशन उपलब्ध नाही.",
+    "locationPermissionDenied": "यंत्राचे लोकेशन जतन करण्यासाठी लोकेशनची परवानगी द्या.",
+    "locationPairRequired": "अक्षांश आणि रेखांश दोन्ही भरा किंवा दोन्ही रिकामे ठेवा."
   },
   "addLand": {
     "title": "जमीन जोडा",
@@ -1176,7 +1208,23 @@
     "analysisComplete": "विश्लेषण पूर्ण झाले",
     "confidence": "{confidence} अचूकता",
     "recommendedAction": "सुचवलेला उपाय",
-    "warnings": "सावधानता"
+    "warnings": "सावधानता",
+    "fertilizersTitle": "वापरलेली खते (ऐच्छिक)",
+    "fertilizersHint": "अधिक अचूक निदानासाठी अलीकडे दिलेली खते निवडा.",
+    "fertilizerOther": "इतर खत (ऐच्छिक)",
+    "fertilizerAnalysis": "खत विश्लेषण",
+    "fert": {
+      "urea": "युरिया",
+      "dap": "डीएपी",
+      "npk": "एनपीके कॉम्प्लेक्स",
+      "mop": "एमओपी (पोटॅश)",
+      "ssp": "एसएसपी",
+      "zinc": "झिंक सल्फेट",
+      "fym": "शेणखत / कंपोस्ट",
+      "vermi": "गांडूळ खत",
+      "bio": "जैविक खत",
+      "none": "काहीही वापरले नाही"
+    }
   },
   "cropRotation": {
     "title": "पीक फेरपालट नियोजन",

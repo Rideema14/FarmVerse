@@ -1,7 +1,8 @@
 import cron from 'node-cron';
+import dns from 'node:dns/promises';
 import logger from '../common/utils/logger';
 import prisma from '../config/prisma';
-import { fetchDataGovInRecords } from '../modules/mandi/dataGovIn';
+import { describeDataGovInError, fetchDataGovInRecords, isConnectionError } from '../modules/mandi/dataGovIn';
 
 const API_KEY = process.env.DATA_GOV_IN_API_KEY;
 const RESOURCE_ID = process.env.DATA_GOV_IN_RESOURCE_ID;
@@ -400,10 +401,15 @@ export async function syncRecentMandiData(): Promise<void> {
 
       await sleep(DELAY_MS);
     } catch (error) {
-      logger.error(
-        `❌ Mandi sync failed at offset ${offset}`,
-        error,
-      );
+      if (isConnectionError(error)) {
+        // Temporary refusal from data.gov.in: one clean line, no stack trace (the caller retries).
+        logger.warn(
+          `⚠️ Mandi sync skipped at offset ${offset}: ${describeDataGovInError(error)}. Existing prices are kept. ` +
+            'Set DATA_GOV_IN_PROXY_URL to an India-based proxy, or run `npm run mandi:sync` from an Indian IP.',
+        );
+      } else {
+        logger.error(`❌ Mandi sync failed at offset ${offset}`, error);
+      }
 
       throw error;
     }
@@ -420,7 +426,64 @@ export async function syncRecentMandiData(): Promise<void> {
  * Runs every day at 2:00 AM IST and stores the last three days of
  * Mandi prices in the existing Mandi, Crop and MandiPrice tables.
  */
+const RETRY_DELAY_MS = 30 * 60 * 1000; // 30 min
+const MAX_ATTEMPTS = 8; // ~4 hours of trying
+let syncRunning = false;
+
+/**
+ * Runs the sync, and if the connection is refused/timed out (data.gov.in is
+ * flaky and can refuse a host's IP for a while), waits 30 min and tries again
+ * instead of giving up until tomorrow. Non-network errors are not retried.
+ */
+async function syncWithRetry(): Promise<void> {
+  if (syncRunning) return;
+  syncRunning = true;
+  try {
+    for (let attempt = 1; attempt <= MAX_ATTEMPTS; attempt += 1) {
+      try {
+        await syncRecentMandiData();
+        return;
+      } catch (error) {
+        if (!isConnectionError(error) || attempt === MAX_ATTEMPTS) {
+          logger.warn(`Mandi sync gave up after ${attempt} attempt(s): ${describeDataGovInError(error)}.`);
+          return;
+        }
+        logger.info(`Mandi sync attempt ${attempt} failed (${describeDataGovInError(error)}); retrying in 30 min.`);
+        await sleep(RETRY_DELAY_MS);
+      }
+    }
+  } finally {
+    syncRunning = false;
+  }
+}
+
+/** One-time startup probe so the Render logs show WHERE the connection fails (no API key is sent or logged). */
+async function logMandiConnectivity(): Promise<void> {
+  const probe = async (label: string, url: string) => {
+    try {
+      const res = await fetch(url, { method: 'GET', signal: AbortSignal.timeout(8000) });
+      logger.info(`🔎 Connectivity ${label}: reachable (HTTP ${res.status})`);
+    } catch (error) {
+      logger.warn(`🔎 Connectivity ${label}: FAILED — ${describeDataGovInError(error)}`);
+    }
+  };
+  try {
+    const addrs = await dns.lookup(new URL(BASE_URL).hostname, { all: true });
+    logger.info(`🔎 DNS api.data.gov.in -> ${addrs.map((a) => a.address).join(', ')}`);
+  } catch (error) {
+    logger.warn(`🔎 DNS api.data.gov.in: FAILED — ${describeDataGovInError(error)}`);
+  }
+  await probe('control (example.com)', 'https://example.com');
+  await probe('api.data.gov.in https:443', new URL(BASE_URL).origin);
+  await probe('api.data.gov.in http:80', `http://${new URL(BASE_URL).host}`);
+  await probe('data.gov.in main site', 'https://data.gov.in');
+}
+
 export function startMandiDailyCron(): void {
+  if (process.env.MANDI_SYNC_ENABLED === 'false') {
+    logger.info('Mandi daily cron disabled (MANDI_SYNC_ENABLED=false).');
+    return;
+  }
   if (!API_KEY || !RESOURCE_ID) {
     logger.error(
       'Mandi cron not started: DATA_GOV_IN_API_KEY or DATA_GOV_IN_RESOURCE_ID is missing.',
@@ -428,16 +491,18 @@ export function startMandiDailyCron(): void {
     return;
   }
 
+  void logMandiConnectivity();
+
+  // Also try shortly after every start/deploy: Render gives the service a fresh
+  // outbound IP then, and a refused connection is often temporary.
+  setTimeout(() => void syncWithRetry(), 60_000).unref();
+
   cron.schedule(
     '0 2 * * *',
     async () => {
       logger.info('⏰ Mandi daily cron triggered');
 
-      try {
-        await syncRecentMandiData();
-      } catch (error) {
-        logger.error('❌ Mandi daily cron failed', error);
-      }
+      await syncWithRetry();
     },
     {
       timezone: 'Asia/Kolkata',

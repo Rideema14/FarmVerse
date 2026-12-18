@@ -97,7 +97,8 @@
     "of": "में से",
     "per": "प्रति",
     "range": "सीमा",
-    "noDataAvailable": "कोई डेटा उपलब्ध नहीं है"
+    "noDataAvailable": "कोई डेटा उपलब्ध नहीं है",
+    "perHour": "/ घंटा"
   },
   "home": {
     "greetingMorning": "शुभ प्रभात",
@@ -401,6 +402,11 @@
     "priceLowToHigh": "कीमत: कम से ज़्यादा",
     "priceHighToLow": "कीमत: ज़्यादा से कम",
     "highestRated": "सबसे अधिक रेटिंग",
+    "nearest": "सबसे नज़दीक",
+    "findNearby": "आस-पास खोजें",
+    "showAllMachines": "सभी मशीनें दिखाएं",
+    "locationUnavailable": "इस डिवाइस पर लोकेशन उपलब्ध नहीं है।",
+    "locationPermissionDenied": "आस-पास की मशीनें खोजने के लिए लोकेशन एक्सेस दें।",
     "noMachineryFound": "कोई मशीनरी नहीं मिली",
     "noMachineryHint": "कोई अलग खोज या श्रेणी आज़माएं।",
     "couldNotLoad": "मशीनरी लिस्टिंग लोड नहीं हो सकी। कृपया फिर कोशिश करें।"
@@ -669,6 +675,7 @@
     "outOnRentToday": "आज किराए पर दी गई",
     "earnings30d": "कमाई (30 दिन)",
     "totalEarnings": "अब तक की कुल कमाई",
+    "payoutBreakdown": "आपका 80% हिस्सा: {seller} · स्मार्ट कृषि कमीशन: {commission}",
     "myMachineryTab": "मेरी मशीनरी ({count})",
     "bookingsTab": "बुकिंग ({count})",
     "bookingsTabPending": "बुकिंग ({count} लंबित)",
@@ -687,6 +694,11 @@
     "reject": "अस्वीकार करें",
     "markActive": "सक्रिय चिह्नित करें",
     "markCompleted": "पूर्ण चिह्नित करें",
+    "shareLocation": "लाइव लोकेशन साझा करें",
+    "stopSharingLocation": "लोकेशन साझा करना बंद करें",
+    "locationUnavailable": "इस डिवाइस पर लोकेशन साझा करना उपलब्ध नहीं है।",
+    "locationPermissionDenied": "मशीन की लाइव लोकेशन साझा करने के लिए लोकेशन एक्सेस दें।",
+    "locationUpdateFailed": "मशीन की लोकेशन अपडेट नहीं हो सकी।",
     "loadDataFailed": "आपका मशीनरी डेटा लोड नहीं हो सका।",
     "updateListingFailed": "यह लिस्टिंग अपडेट नहीं हो सकी।",
     "deleteListingFailed": "यह लिस्टिंग हटाई नहीं जा सकी। अगर इसमें बुकिंग हैं तो इसे निष्क्रिय करें।",
@@ -700,7 +712,8 @@
     "addDiscount": "छूट जोड़ें",
     "minimumUnits": "न्यूनतम इकाइयाँ",
     "discountPercent": "छूट %",
-    "removeDiscount": "छूट हटाएँ"
+    "removeDiscount": "छूट हटाएँ",
+    "perHour": "/घंटा"
   },
   "sellerLand": {
     "sellerHub": "विक्रेता हब",
@@ -762,7 +775,7 @@
     "modelPlaceholder": "उदा. 5050D",
     "totalUnits": "उपलब्ध कुल इकाइयां",
     "pricePerDay": "प्रति दिन किराया (₹)",
-    "bufferDays": "बुकिंग के बीच बफर दिन",
+    "bufferDays": "बुकिंग के बीच बफर घंटे",
     "description": "विवरण और विशेषताएं",
     "photo": "मशीनरी फोटो",
     "addPhoto": "फोटो अपलोड करने के लिए टैप करें",
@@ -775,7 +788,14 @@
     "publishSuccessMsg": "{name} अब FarmVerse पर किराए के लिए उपलब्ध है।",
     "viewMachineryRental": "मशीनरी किराया देखें",
     "uploadingMessage": "उपकरण की फोटो अपलोड हो रही है और किराए के लिए लिस्टिंग बनाई जा रही है।",
-    "machineryPreviewAlt": "मशीनरी पूर्वावलोकन"
+    "machineryPreviewAlt": "मशीनरी पूर्वावलोकन",
+    "pricePerHour": "प्रति घंटा किराया (₹)",
+    "latitude": "मशीन का अक्षांश",
+    "longitude": "मशीन का देशांतर",
+    "useCurrentLocation": "वर्तमान लोकेशन इस्तेमाल करें",
+    "locationUnavailable": "इस डिवाइस पर लोकेशन उपलब्ध नहीं है।",
+    "locationPermissionDenied": "मशीन की लोकेशन सहेजने के लिए लोकेशन एक्सेस दें।",
+    "locationPairRequired": "अक्षांश और देशांतर दोनों भरें या दोनों खाली छोड़ें।"
   },
   "addLand": {
     "title": "कृषि भूमि लिस्टिंग पोस्ट करें",
@@ -978,12 +998,14 @@
     "backToMachinery": "मशीनरी रेंटल पर वापस जाएं",
     "machineNotFound": "हमें यह मशीन नहीं मिली।",
     "bookingConfirmed": "बुकिंग की पुष्टि हो गई!",
+    "bookingRequested": "बुकिंग अनुरोध भेज दिया गया!",
     "bookingNumber": "बुकिंग #{number}",
     "browseMore": "और देखें",
     "viewMyBookings": "मेरी बुकिंग देखें",
     "perDay": "/ दिन",
     "rentThisMachine": "यह मशीन किराए पर लें",
-    "whenNeeded": "आपको यह कब चाहिए?",
+    "whenNeeded": "किस तारीख को?",
+    "serviceLocation": "सेवा कहाँ चाहिए?",
     "howManyDays": "कितने दिनों के लिए?",
     "howManyMachines": "कितनी मशीनें? (अधिकतम {count})",
     "youWillPay": "भुगतान राशि:",
@@ -992,11 +1014,16 @@
     "notAvailable": "यह मशीन अभी किराए पर उपलब्ध नहीं है।",
     "reviewsCount": "({count} समीक्षाएं)",
     "errorPastDate": "वह प्रारंभ तिथि पहले ही बीत चुकी है। कृपया आज या बाद की तारीख चुनें।",
-    "errorDateOrder": "कृपया अपनी तारीखें जांचें — प्रारंभ तिथि अंतिम तिथि से पहले होनी चाहिए।",
+    "errorDateOrder": "कृपया अपना समय जांचें — समाप्ति समय शुरुआत के बाद होना चाहिए।",
     "errorNotEnoughUnits": "उन तारीखों के लिए पर्याप्त मशीनें उपलब्ध नहीं हैं। अलग तारीखें या कम संख्या आज़माएं।",
     "errorValidation": "फॉर्म में कुछ सही नहीं लग रहा है। कृपया अपनी तारीखें जांचें और फिर कोशिश करें।",
     "paymentIncomplete": "बुकिंग बन गई है लेकिन भुगतान पूरा नहीं हुआ। आप 'मेरी बुकिंग' से भुगतान कर सकते हैं।",
-    "bookingFailed": "बुकिंग पूरी नहीं हो सकी। कृपया फिर कोशिश करें।"
+    "bookingFailed": "बुकिंग पूरी नहीं हो सकी। कृपया फिर कोशिश करें।",
+    "fromTime": "से",
+    "toTime": "तक",
+    "totalHours": "कुल: {hours} घंटे",
+    "errorMinHours": "कम से कम 1 घंटे के लिए किराये पर लें — समाप्ति समय शुरुआत के बाद होना चाहिए।",
+    "perHour": "/ घंटा"
   },
   "machineryBookings": {
     "title": "मेरे किराए",
@@ -1007,7 +1034,12 @@
     "statusConfirmed": "पुष्टि हो गई",
     "statusActive": "सक्रिय",
     "statusCompleted": "पूर्ण",
-    "statusCancelled": "रद्द"
+    "statusRejected": "अस्वीकृत",
+    "statusCancelled": "रद्द",
+    "trackMachine": "मशीन ट्रैक करें",
+    "payForService": "{amount} का भुगतान करें",
+    "processingPayment": "भुगतान हो रहा है…",
+    "paymentFailed": "भुगतान पूरा नहीं हो सका।"
   },
   "mandiAlerts": {
     "title": "मूल्य अलर्ट",
@@ -1175,7 +1207,23 @@
     "analysisComplete": "विश्लेषण पूर्ण हुआ",
     "confidence": "{confidence} सटीकता",
     "recommendedAction": "सुझाया गया उपचार",
-    "warnings": "चेतावनी"
+    "warnings": "चेतावनी",
+    "fertilizersTitle": "उपयोग किए गए उर्वरक (वैकल्पिक)",
+    "fertilizersHint": "बेहतर विश्लेषण के लिए हाल में डाले गए उर्वरक चुनें।",
+    "fertilizerOther": "अन्य उर्वरक (वैकल्पिक)",
+    "fertilizerAnalysis": "उर्वरक विश्लेषण",
+    "fert": {
+      "urea": "यूरिया",
+      "dap": "डीएपी",
+      "npk": "एनपीके कॉम्प्लेक्स",
+      "mop": "एमओपी (पोटाश)",
+      "ssp": "एसएसपी",
+      "zinc": "जिंक सल्फेट",
+      "fym": "गोबर खाद / कम्पोस्ट",
+      "vermi": "वर्मीकम्पोस्ट",
+      "bio": "जैव उर्वरक",
+      "none": "कोई नहीं डाला"
+    }
   },
   "cropRotation": {
     "title": "फसल चक्र योजना",

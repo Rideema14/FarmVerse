@@ -21,7 +21,8 @@ export default function MachineryMarketplacePage() {
   const [search, setSearch] = useState('')
   const debouncedSearch = useDebouncedValue(search, 300)
   const [categorySlug, setCategorySlug] = useState('')
-  const [sortBy, setSortBy] = useState<'newest' | 'price_asc' | 'price_desc' | 'rating'>('newest')
+  const [sortBy, setSortBy] = useState<'newest' | 'price_asc' | 'price_desc' | 'rating' | 'nearby'>('newest')
+  const [nearbyCoordinates, setNearbyCoordinates] = useState<{ latitude: number; longitude: number } | null>(null)
 
   const [categories, setCategories] = useState<MachineryCategory[]>([])
   const [listings, setListings] = useState<MachineryListing[]>([])
@@ -41,6 +42,9 @@ export default function MachineryMarketplacePage() {
         search: debouncedSearch.trim() || undefined,
         category: categorySlug || undefined,
         sortBy,
+        latitude: nearbyCoordinates?.latitude,
+        longitude: nearbyCoordinates?.longitude,
+        radiusKm: nearbyCoordinates ? 50 : undefined,
         limit: 48,
       })
       .then((res) => {
@@ -55,7 +59,28 @@ export default function MachineryMarketplacePage() {
     return () => {
       cancelled = true
     }
-  }, [debouncedSearch, categorySlug, sortBy, t])
+  }, [debouncedSearch, categorySlug, sortBy, nearbyCoordinates, t])
+
+  function toggleNearbySearch() {
+    if (nearbyCoordinates) {
+      setNearbyCoordinates(null)
+      setSortBy('newest')
+      return
+    }
+    if (!navigator.geolocation) {
+      setError(t('machinery.locationUnavailable'))
+      return
+    }
+    setError('')
+    navigator.geolocation.getCurrentPosition(
+      ({ coords }) => {
+        setNearbyCoordinates({ latitude: coords.latitude, longitude: coords.longitude })
+        setSortBy('nearby')
+      },
+      () => setError(t('machinery.locationPermissionDenied')),
+      { enableHighAccuracy: false, maximumAge: 60000, timeout: 10000 },
+    )
+  }
 
   return (
     <div className="mx-auto max-w-5xl px-4 py-5 md:px-6 md:py-8">
@@ -93,7 +118,16 @@ export default function MachineryMarketplacePage() {
           <option value="price_asc">{t('machinery.priceLowToHigh')}</option>
           <option value="price_desc">{t('machinery.priceHighToLow')}</option>
           <option value="rating">{t('machinery.highestRated')}</option>
+          {nearbyCoordinates && <option value="nearby">{t('machinery.nearest')}</option>}
         </select>
+        <button
+          type="button"
+          onClick={toggleNearbySearch}
+          className="inline-flex h-11 items-center justify-center gap-1.5 rounded-xl border border-ink-200 bg-surface px-3 text-sm font-medium text-ink-700 hover:border-brand-300"
+        >
+          <MapPin className="h-4 w-4" aria-hidden="true" />
+          {nearbyCoordinates ? t('machinery.showAllMachines') : t('machinery.findNearby')}
+        </button>
       </div>
 
       {error && <p className="mb-4 text-sm font-medium text-danger-500">{error}</p>}
@@ -139,7 +173,7 @@ export default function MachineryMarketplacePage() {
                 {m.rating.toFixed(1)} ({m.reviewCount})
               </p>
               <p className="mt-2 text-base font-bold text-ink-900">
-                {formatINR(m.pricePerDay)} <span className="text-xs font-normal text-ink-400">{t('common.perDay')}</span>
+                {formatINR(m.pricePerHour)} <span className="text-xs font-normal text-ink-400">{t('common.perHour')}</span>
               </p>
             </Link>
           ))}

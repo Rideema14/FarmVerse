@@ -4,6 +4,7 @@ import ApiError from '../../common/utils/ApiError';
 import { notifyUser } from '../notification/notification.service';
 import { recordAudit } from './auditLog.service';
 import { AUDIT_ACTIONS } from './shipment.constants';
+import { splitSellerAmount } from '../../common/utils/commission';
 
 // ---------------------------------------------------------------------------
 // Requirements #16–#26: settlement is a concept deliberately separate from
@@ -21,17 +22,17 @@ interface OrderMoney {
 }
 
 function computeOrderMoney(order: OrderMoney) {
-  const productAmount = Math.round(Number(order.subtotal) * 100) / 100;
-  const platformAmount = Math.round((Number(order.shippingFee) + Number(order.tax)) * 100) / 100;
-  const buyerPaidTotal = Math.round((productAmount + platformAmount) * 100) / 100;
-  return { buyerPaidTotal, productAmount, platformAmount };
+  const grossProductAmount = Math.round(Number(order.subtotal) * 100) / 100;
+  const { sellerAmount: productAmount, commissionAmount } = splitSellerAmount(grossProductAmount);
+  const platformAmount = Math.round((commissionAmount + Number(order.shippingFee) + Number(order.tax)) * 100) / 100;
+  return { buyerPaidTotal: Math.round((grossProductAmount + Number(order.shippingFee) + Number(order.tax)) * 100) / 100, productAmount, platformAmount };
 }
 
 /**
  * Creates the automatic "happy path" settlement (requirement #21): a normal
  * order, delivered with no dispute/failure history, needs no admin
- * decision — the seller becomes eligible for their product amount and the
- * platform keeps its charge, immediately.
+ * decision — the seller becomes eligible for 80% of the product amount and
+ * the platform retains the 20% commission plus any shipping/tax charges.
  *
  * Only ever called from order.service.ts's updateStatus, and only when the
  * order has exactly one distinct seller across its items (this project's
@@ -200,7 +201,7 @@ export async function decideSettlement(idOrNumber: string, admin: User, input: D
     const sellerItemsTotal = order.items
       .filter((item) => item.product?.sellerId === recipientSellerId)
       .reduce((sum, item) => sum + Number(item.totalPrice), 0);
-    productAmount = Math.round(sellerItemsTotal * 100) / 100;
+    productAmount = splitSellerAmount(sellerItemsTotal).sellerAmount;
     amount = productAmount;
   }
 

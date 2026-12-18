@@ -17,11 +17,13 @@
     "prisma:studio": "prisma studio",
     "prisma:seed": "tsx prisma/seed.ts",
     "postinstall": "prisma generate",
-    "translate_db": "tsx scripts/translate_db.ts"
+    "translate_db": "tsx scripts/translate_db.ts",
+    "mandi:sync": "tsx scripts/mandiSync.ts"
   },
   "dependencies": {
     "@google/genai": "^2.19.0",
     "@prisma/client": "^6.19.3",
+    "undici": "^7.16.0",
     "bcryptjs": "^2.4.3",
     "cloudinary": "^2.5.1",
     "compression": "^1.7.5",

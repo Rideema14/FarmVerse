@@ -21,8 +21,10 @@ export default function AddMachineryListingPage() {
   const [brand, setBrand] = useState('')
   const [model, setModel] = useState('')
   const [totalUnits, setTotalUnits] = useState('1')
-  const [pricePerDay, setPricePerDay] = useState('')
+  const [pricePerHour, setPricePerHour] = useState('')
   const [bufferDays, setBufferDays] = useState('1')
+  const [latitude, setLatitude] = useState('')
+  const [longitude, setLongitude] = useState('')
   const [description, setDescription] = useState('')
   const [imageFile, setImageFile] = useState<File | null>(null)
   const [imagePreviewUrl, setImagePreviewUrl] = useState<string | null>(null)
@@ -58,9 +60,29 @@ export default function AddMachineryListingPage() {
     setImagePreviewUrl(URL.createObjectURL(file))
   }
 
+  function useCurrentLocation() {
+    if (!navigator.geolocation) {
+      setError(t('addMachinery.locationUnavailable'))
+      return
+    }
+    navigator.geolocation.getCurrentPosition(
+      ({ coords }) => {
+        setLatitude(String(coords.latitude))
+        setLongitude(String(coords.longitude))
+        setError('')
+      },
+      () => setError(t('addMachinery.locationPermissionDenied')),
+      { enableHighAccuracy: true, maximumAge: 60000, timeout: 10000 },
+    )
+  }
+
   async function handleSubmit(event: FormEvent) {
     event.preventDefault()
-    if (!name.trim() || !pricePerDay || !categoryId) return
+    if (!name.trim() || !pricePerHour || !categoryId) return
+    if (Boolean(latitude.trim()) !== Boolean(longitude.trim())) {
+      setError(t('addMachinery.locationPairRequired'))
+      return
+    }
     setError('')
     setIsPublishing(true)
     try {
@@ -70,9 +92,11 @@ export default function AddMachineryListingPage() {
         brand: brand || undefined,
         model: model || undefined,
         totalUnits: Number(totalUnits) || 1,
-        pricePerDay: Number(pricePerDay),
+        pricePerHour: Number(pricePerHour),
         bufferDays: Number(bufferDays) || 0,
         description: description || undefined,
+        latitude: latitude.trim() ? Number(latitude) : undefined,
+        longitude: longitude.trim() ? Number(longitude) : undefined,
       })
       if (imageFile) {
         try {
@@ -140,7 +164,7 @@ export default function AddMachineryListingPage() {
         </div>
 
         <div className="grid grid-cols-2 gap-3">
-          <TextField id="price" label={t('addMachinery.pricePerDay')} type="number" value={pricePerDay} onChange={(e) => setPricePerDay(e.target.value)} required />
+          <TextField id="price" label={t('addMachinery.pricePerHour')} type="number" min={0.01} step="0.01" value={pricePerHour} onChange={(e) => setPricePerHour(e.target.value)} required />
           <TextField id="units" label={t('addMachinery.totalUnits')} type="number" min={1} value={totalUnits} onChange={(e) => setTotalUnits(e.target.value)} required />
         </div>
 
@@ -152,6 +176,14 @@ export default function AddMachineryListingPage() {
           value={bufferDays}
           onChange={(e) => setBufferDays(e.target.value)}
         />
+
+        <div className="grid grid-cols-2 gap-3">
+          <TextField id="latitude" label={t('addMachinery.latitude')} type="number" step="any" min={-90} max={90} value={latitude} onChange={(e) => setLatitude(e.target.value)} />
+          <TextField id="longitude" label={t('addMachinery.longitude')} type="number" step="any" min={-180} max={180} value={longitude} onChange={(e) => setLongitude(e.target.value)} />
+        </div>
+        <button type="button" onClick={useCurrentLocation} className="mb-3 rounded-full border border-brand-200 bg-brand-50 px-3 py-2 text-xs font-semibold text-brand-700 hover:bg-brand-100">
+          {t('addMachinery.useCurrentLocation')}
+        </button>
 
         <TextAreaField id="description" label={t('addMachinery.description')} value={description} onChange={(e) => setDescription(e.target.value)} />
 

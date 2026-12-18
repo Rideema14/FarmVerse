@@ -35,7 +35,7 @@ interface BackendMachinerySummary {
   brand?: string | null
   model?: string | null
   totalUnits: number
-  pricePerDay: number | string
+  pricePerHour: number | string
   bufferDays: number
   specifications?: Record<string, unknown> | null
   latitude?: number | null
@@ -60,7 +60,7 @@ interface BackendMachineryReview {
   user: { id: string; name: string; profileImage?: string | null }
 }
 
-type BackendBookingStatus = 'PENDING' | 'CONFIRMED' | 'ACTIVE' | 'COMPLETED' | 'CANCELLED'
+type BackendBookingStatus = 'PENDING' | 'CONFIRMED' | 'ACTIVE' | 'COMPLETED' | 'REJECTED' | 'CANCELLED'
 
 interface BackendMachineryBooking {
   id: string
@@ -68,10 +68,14 @@ interface BackendMachineryBooking {
   machineryId: string
   userId: string
   addressId?: string | null
+  serviceLocation?: string | null
+  trackingLatitude?: number | null
+  trackingLongitude?: number | null
+  trackingUpdatedAt?: string | null
   quantity: number
   startDate: string
   endDate: string
-  pricePerDaySnapshot: number | string
+  pricePerHourSnapshot: number | string
   discountPercentApplied: number | string
   subtotal: number | string
   tax: number | string
@@ -83,7 +87,7 @@ interface BackendMachineryBooking {
   updatedAt: string
   machinery?: { id: string; name: string; slug: string; sellerId: string; bufferDays?: number; translations?: Record<string, { name?: string; description?: string }> | null }
   user?: { id: string; name: string; phone?: string | null; profileImage?: string | null }
-  payment?: { status: string; method?: string | null; razorpayOrderId?: string } | null
+  payment?: { status: string; method?: string | null; razorpayOrderId?: string; sellerAmount?: number | string | null; commissionAmount?: number | string | null } | null
 }
 
 interface BackendPaymentCreateResult {
@@ -115,7 +119,9 @@ export interface MachineryListing {
   ownerId: string
   ownerName: string
   location: string
-  pricePerDay: number
+  latitude?: number
+  longitude?: number
+  pricePerHour: number
   totalUnits: number
   bufferDays: number
   available: boolean
@@ -151,7 +157,10 @@ export interface MachineryQuery {
   startDate?: string
   endDate?: string
   quantity?: number
-  sortBy?: 'newest' | 'price_asc' | 'price_desc' | 'rating' | 'popular'
+  latitude?: number
+  longitude?: number
+  radiusKm?: number
+  sortBy?: 'newest' | 'price_asc' | 'price_desc' | 'rating' | 'popular' | 'nearby'
 }
 
 export interface MachineryCreateInput {
@@ -161,14 +170,14 @@ export interface MachineryCreateInput {
   brand?: string
   model?: string
   totalUnits?: number
-  pricePerDay: number
+  pricePerHour: number
   bufferDays?: number
   specifications?: Record<string, unknown>
   latitude?: number
   longitude?: number
 }
 
-export type MachineryBookingStatus = 'pending' | 'confirmed' | 'active' | 'completed' | 'cancelled'
+export type MachineryBookingStatus = 'pending' | 'confirmed' | 'active' | 'completed' | 'rejected' | 'cancelled'
 
 export interface MachineryBooking {
   id: string
@@ -178,6 +187,7 @@ export interface MachineryBooking {
   machineryTranslations?: Record<string, { name?: string; description?: string }>
   machinerySlug: string
   machinerySellerId: string
+  renterId: string
   renterName: string
   renterPhone?: string
   startDate: string
@@ -186,6 +196,12 @@ export interface MachineryBooking {
   totalPrice: number
   status: MachineryBookingStatus
   paymentStatus?: string
+  serviceLocation: string
+  trackingLatitude?: number
+  trackingLongitude?: number
+  trackingUpdatedAt?: string
+  sellerAmount?: number
+  commissionAmount?: number
   notes?: string
 }
 
@@ -194,6 +210,7 @@ const STATUS_MAP: Record<BackendBookingStatus, MachineryBookingStatus> = {
   CONFIRMED: 'confirmed',
   ACTIVE: 'active',
   COMPLETED: 'completed',
+  REJECTED: 'rejected',
   CANCELLED: 'cancelled',
 }
 
@@ -202,6 +219,7 @@ const BACKEND_STATUS_MAP: Record<MachineryBookingStatus, BackendBookingStatus> =
   confirmed: 'CONFIRMED',
   active: 'ACTIVE',
   completed: 'COMPLETED',
+  rejected: 'REJECTED',
   cancelled: 'CANCELLED',
 }
 
@@ -236,7 +254,9 @@ function mapListing(m: BackendMachinerySummary): MachineryListing {
     ownerId: m.sellerId,
     ownerName: '',
     location: '',
-    pricePerDay: Number(m.pricePerDay),
+    latitude: m.latitude ?? undefined,
+    longitude: m.longitude ?? undefined,
+    pricePerHour: Number(m.pricePerHour),
     totalUnits: m.totalUnits,
     bufferDays: m.bufferDays,
     available: m.isActive,
@@ -277,6 +297,7 @@ function mapBooking(b: BackendMachineryBooking): MachineryBooking {
     machineryTranslations: b.machinery?.translations ?? undefined,
     machinerySlug: b.machinery?.slug ?? '',
     machinerySellerId: b.machinery?.sellerId ?? '',
+    renterId: b.userId,
     renterName: b.user?.name ?? 'Farmer',
     renterPhone: b.user?.phone ?? undefined,
     startDate: b.startDate,
@@ -285,6 +306,12 @@ function mapBooking(b: BackendMachineryBooking): MachineryBooking {
     totalPrice: Number(b.totalAmount),
     status: STATUS_MAP[b.status],
     paymentStatus: b.payment?.status,
+    serviceLocation: b.serviceLocation ?? '',
+    trackingLatitude: b.trackingLatitude ?? undefined,
+    trackingLongitude: b.trackingLongitude ?? undefined,
+    trackingUpdatedAt: b.trackingUpdatedAt ?? undefined,
+    sellerAmount: b.payment?.sellerAmount == null ? undefined : Number(b.payment.sellerAmount),
+    commissionAmount: b.payment?.commissionAmount == null ? undefined : Number(b.payment.commissionAmount),
     notes: b.notes ?? undefined,
   }
 }
@@ -399,16 +426,22 @@ export const machineryService = {
     machineryId: string
     startDate: string
     endDate: string
+    serviceLocation: string
     quantity?: number
     addressId?: string
     notes?: string
-  }): Promise<{ booking: MachineryBooking; razorpayOrderId?: string; amount?: number }> {
-    const res = await api.post<{ data: { booking: BackendMachineryBooking; payment: BackendPaymentCreateResult } }>(
-      '/machinery/bookings',
-      input,
-    )
-    const { booking, payment } = res.data.data
-    return { booking: mapBooking(booking), razorpayOrderId: payment?.razorpayOrderId, amount: payment ? payment.amount / 100 : undefined }
+  }): Promise<MachineryBooking> {
+    const res = await api.post<{ data: BackendMachineryBooking }>('/machinery/bookings', input)
+    return mapBooking(res.data.data)
+  },
+
+  async createMachineryPayment(bookingId: string): Promise<{ razorpayOrderId: string; amount: number }> {
+    const res = await api.post<{ data: BackendPaymentCreateResult }>('/machinery/payments/create', { bookingId })
+    return { razorpayOrderId: res.data.data.razorpayOrderId, amount: res.data.data.amount / 100 }
+  },
+
+  async updateBookingLocation(id: string, latitude: number, longitude: number): Promise<void> {
+    await api.patch(`/machinery/bookings/${id}/location`, { latitude, longitude })
   },
 
   async listBookings(params: { page?: number; limit?: number; status?: BackendBookingStatus; scope?: 'mine' | 'selling' } = {}): Promise<{

@@ -1,7 +1,14 @@
-
 const REQUEST_TIMEOUT_MS = 12_000;
 const MAX_ATTEMPTS = 4;
 const RETRY_DELAYS_MS = [1_000, 2_000, 4_000];
+const NETWORK_ERROR_CODES = [
+  'ECONNREFUSED',
+  'ECONNRESET',
+  'ETIMEDOUT',
+  'UND_ERR_CONNECT_TIMEOUT',
+  'EAI_AGAIN',
+  'ENOTFOUND',
+];
 
 export class DataGovInHttpError extends Error {
   constructor(readonly status: number) {
@@ -35,15 +42,11 @@ export function parseDataGovInRecords(
   return payload.records;
 }
 
-function isRetryableNetworkError(error: unknown): boolean {
+export function isConnectionError(error: unknown): boolean {
   const seen = new Set<object>();
   let current = error;
 
-  while (
-    typeof current === 'object' &&
-    current !== null &&
-    !seen.has(current)
-  ) {
+  while (typeof current === 'object' && current !== null && !seen.has(current)) {
     seen.add(current);
     const details = current as Record<string, unknown>;
     const code = typeof details.code === 'string' ? details.code : '';
@@ -51,14 +54,7 @@ function isRetryableNetworkError(error: unknown): boolean {
     if (
       details.name === 'TimeoutError' ||
       details.name === 'AbortError' ||
-      [
-        'ECONNREFUSED',
-        'ECONNRESET',
-        'ETIMEDOUT',
-        'UND_ERR_CONNECT_TIMEOUT',
-        'EAI_AGAIN',
-        'ENOTFOUND',
-      ].includes(code)
+      NETWORK_ERROR_CODES.includes(code)
     ) {
       return true;
     }
@@ -74,7 +70,7 @@ function isRetryableError(error: unknown): boolean {
     return error.status === 429 || error.status >= 500;
   }
 
-  return isRetryableNetworkError(error);
+  return isConnectionError(error);
 }
 
 function sleep(ms: number): Promise<void> {
@@ -84,7 +80,7 @@ function sleep(ms: number): Promise<void> {
 export async function fetchDataGovInRecords(
   url: string,
 ): Promise<Record<string, unknown>[]> {
-  for (let attempt = 1; attempt <= MAX_ATTEMPTS; attempt++) {
+  for (let attempt = 1; attempt <= MAX_ATTEMPTS; attempt += 1) {
     try {
       const response = await fetch(url, {
         signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
@@ -95,7 +91,6 @@ export async function fetchDataGovInRecords(
       }
 
       let payload: unknown;
-
       try {
         payload = await response.json();
       } catch {
@@ -104,16 +99,11 @@ export async function fetchDataGovInRecords(
 
       return parseDataGovInRecords(payload);
     } catch (error) {
-      const shouldRetry =
-        attempt < MAX_ATTEMPTS && isRetryableError(error);
-
-      if (!shouldRetry) {
+      if (attempt === MAX_ATTEMPTS || !isRetryableError(error)) {
         throw error;
       }
 
-      const delay = RETRY_DELAYS_MS[attempt - 1];
-
-      await sleep(delay);
+      await sleep(RETRY_DELAYS_MS[attempt - 1]);
     }
   }
 
@@ -140,16 +130,12 @@ export function describeDataGovInError(error: unknown): string {
   const seen = new Set<object>();
   let current = error;
 
-  while (
-    typeof current === 'object' &&
-    current !== null &&
-    !seen.has(current)
-  ) {
+  while (typeof current === 'object' && current !== null && !seen.has(current)) {
     seen.add(current);
     const details = current as Record<string, unknown>;
     const code = typeof details.code === 'string' ? details.code : '';
 
-    if (details.name === 'TimeoutError') {
+    if (details.name === 'TimeoutError' || details.name === 'AbortError') {
       return 'request timed out';
     }
 
@@ -157,10 +143,7 @@ export function describeDataGovInError(error: unknown): string {
       return 'connection refused (ECONNREFUSED)';
     }
 
-    if (
-      code === 'ETIMEDOUT' ||
-      code === 'UND_ERR_CONNECT_TIMEOUT'
-    ) {
+    if (code === 'ETIMEDOUT' || code === 'UND_ERR_CONNECT_TIMEOUT') {
       return 'request timed out';
     }
 

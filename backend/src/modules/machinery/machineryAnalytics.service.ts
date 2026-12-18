@@ -3,7 +3,7 @@ import prisma from '../../config/prisma';
 import type { MachineryAnalyticsQuery, CalendarQuery } from './machinery.validation';
 
 export async function getDashboard(sellerId: string) {
-  const today = new Date(new Date().toDateString());
+  const today = new Date();
 
   const [activeListings, totalListings, bookingsToFulfill, activeRentalsToday, revenueRows, revenue30dRows] = await Promise.all([
     prisma.machinery.count({ where: { sellerId, isActive: true } }),
@@ -13,16 +13,19 @@ export async function getDashboard(sellerId: string) {
       where: { machinery: { sellerId }, status: 'ACTIVE', startDate: { lte: today }, endDate: { gte: today } },
     }),
     prisma.$queryRaw<{ revenue: number }[]>`
-      SELECT COALESCE(SUM(mb."totalAmount"), 0)::float AS revenue
+      SELECT COALESCE(SUM(mp."sellerAmount"), 0)::float AS revenue
       FROM machinery_bookings mb
       JOIN machinery m ON m.id = mb."machineryId"
-      WHERE m."sellerId" = ${sellerId} AND mb.status != 'CANCELLED'
+      JOIN machinery_payments mp ON mp."bookingId" = mb.id
+      WHERE m."sellerId" = ${sellerId} AND mb.status = 'COMPLETED' AND mp.status = 'PAID'
     `,
     prisma.$queryRaw<{ revenue: number }[]>`
-      SELECT COALESCE(SUM(mb."totalAmount"), 0)::float AS revenue
+      SELECT COALESCE(SUM(mp."sellerAmount"), 0)::float AS revenue
       FROM machinery_bookings mb
       JOIN machinery m ON m.id = mb."machineryId"
-      WHERE m."sellerId" = ${sellerId} AND mb.status != 'CANCELLED' AND mb."createdAt" >= NOW() - INTERVAL '30 days'
+      JOIN machinery_payments mp ON mp."bookingId" = mb.id
+      WHERE m."sellerId" = ${sellerId} AND mb.status = 'COMPLETED' AND mp.status = 'PAID'
+        AND mb."createdAt" >= NOW() - INTERVAL '30 days'
     `,
   ]);
 
@@ -62,12 +65,14 @@ export async function getAnalytics(sellerId: string, { days, topMachineryLimit }
     prisma.$queryRaw<BookingTrendRow[]>`
       SELECT
         DATE_TRUNC('day', mb."createdAt")::date AS date,
-        COALESCE(SUM(mb."totalAmount"), 0)::float AS revenue,
+        COALESCE(SUM(mp."sellerAmount"), 0)::float AS revenue,
         COUNT(*)::int AS "bookingCount"
       FROM machinery_bookings mb
       JOIN machinery m ON m.id = mb."machineryId"
+      JOIN machinery_payments mp ON mp."bookingId" = mb.id
       WHERE m."sellerId" = ${sellerId}
-        AND mb.status != 'CANCELLED'
+        AND mb.status = 'COMPLETED'
+        AND mp.status = 'PAID'
         AND mb."createdAt" >= NOW() - (${days}::text || ' days')::interval
       GROUP BY DATE_TRUNC('day', mb."createdAt")
       ORDER BY date ASC
@@ -75,10 +80,11 @@ export async function getAnalytics(sellerId: string, { days, topMachineryLimit }
     prisma.$queryRaw<TopMachineryRow[]>`
       SELECT m.id, m.name, m.slug,
         COUNT(mb.id)::int AS "bookingCount",
-        COALESCE(SUM(mb."totalAmount"), 0)::float AS revenue
+        COALESCE(SUM(mp."sellerAmount"), 0)::float AS revenue
       FROM machinery_bookings mb
       JOIN machinery m ON m.id = mb."machineryId"
-      WHERE m."sellerId" = ${sellerId} AND mb.status != 'CANCELLED'
+      JOIN machinery_payments mp ON mp."bookingId" = mb.id
+      WHERE m."sellerId" = ${sellerId} AND mb.status = 'COMPLETED' AND mp.status = 'PAID'
       GROUP BY m.id, m.name, m.slug
       ORDER BY revenue DESC
       LIMIT ${topMachineryLimit}
@@ -97,14 +103,14 @@ export async function getAnalytics(sellerId: string, { days, topMachineryLimit }
     prisma.$queryRaw<{ bookedUnitDays: number }[]>(
       Prisma.sql`
         SELECT COALESCE(SUM(
-          mb.quantity * (LEAST(mb."endDate", ${to}::date) - GREATEST(mb."startDate", ${from}::date) + 1)
+          mb.quantity * GREATEST(EXTRACT(EPOCH FROM (LEAST(mb."endDate", ${to}::timestamp) - GREATEST(mb."startDate", ${from}::timestamp))) / 86400.0, 0)
         ), 0)::float AS "bookedUnitDays"
         FROM machinery_bookings mb
         JOIN machinery m ON m.id = mb."machineryId"
         WHERE m."sellerId" = ${sellerId}
-          AND mb.status != 'CANCELLED'
-          AND mb."startDate" <= ${to}::date
-          AND mb."endDate" >= ${from}::date
+          AND mb.status NOT IN ('CANCELLED', 'REJECTED')
+          AND mb."startDate" <= ${to}::timestamp
+          AND mb."endDate" >= ${from}::timestamp
       `
     ),
     prisma.machinery.aggregate({ where: { sellerId, isActive: true }, _sum: { totalUnits: true } }),
@@ -152,6 +158,7 @@ export async function getBookingCalendar(sellerId: string, { from, to, machinery
     machinery: { sellerId },
     startDate: { lte: to },
     endDate: { gte: from },
+    status: { notIn: ['CANCELLED', 'REJECTED'] },
   };
   if (machineryId) where.machineryId = machineryId;
 

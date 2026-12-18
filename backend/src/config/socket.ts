@@ -105,6 +105,24 @@ export function emitOrderUpdate(order: OrderForBroadcast): void {
   io.to(`user:${order.userId}`).to(`order:${order.id}`).emit('order:statusUpdate', payload);
 }
 
+export function emitMachineryLocationUpdate(location: {
+  bookingId: string;
+  bookingNumber: string;
+  userId: string;
+  latitude: number;
+  longitude: number;
+  updatedAt: Date;
+}): void {
+  if (!io) return;
+  io.to(`user:${location.userId}`).to(`order:${location.bookingId}`).emit('machinery:locationUpdate', {
+    bookingId: location.bookingId,
+    bookingNumber: location.bookingNumber,
+    latitude: location.latitude,
+    longitude: location.longitude,
+    updatedAt: location.updatedAt,
+  });
+}
+
 export function emitNotificationNew(userId: string): void {
   if (!io) return;
   io.to(`user:${userId}`).emit('notification:new');

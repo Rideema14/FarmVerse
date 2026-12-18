@@ -22,6 +22,8 @@ export interface AdvisoryResult {
   rotationPlan?: string
   suitableCrops?: string[]
   amendments?: string[]
+  fertilizerAnalysis?: { likelyNutrientIssue?: string | null; assessment: string } | null
+  fertilizerAdvice?: string[]
 }
 
 export type CropAnalysisType = 'CROP_ADVISOR' | 'DISEASE_DETECTION' | 'FERTILIZER_ADVICE' | 'IRRIGATION_ADVICE' | 'CROP_ROTATION' | 'WEATHER_ADVICE'
@@ -97,11 +99,12 @@ export const cropAnalysisService = {
     return res.data.data.resultData
   },
 
-  async diseaseDetection(image: File, extra: { cropType?: string; notes?: string; language?: string } = {}): Promise<AdvisoryResult & { imageUrl?: string }> {
+  async diseaseDetection(image: File, extra: { cropType?: string; notes?: string; fertilizersUsed?: string[]; language?: string } = {}): Promise<AdvisoryResult & { imageUrl?: string }> {
     const form = new FormData()
     form.append('image', image)
     if (extra.cropType) form.append('cropType', extra.cropType)
     if (extra.notes) form.append('notes', extra.notes)
+    if (extra.fertilizersUsed?.length) form.append('fertilizersUsed', JSON.stringify(extra.fertilizersUsed))
     if (extra.language) form.append('language', extra.language)
     const res = await api.post<{ data: BackendCropAnalysis }>(
       '/ai/disease-detection',

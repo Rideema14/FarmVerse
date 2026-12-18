@@ -97,7 +97,8 @@
     "of": "of",
     "per": "per",
     "range": "Range",
-    "noDataAvailable": "No data available"
+    "noDataAvailable": "No data available",
+    "perHour": "/ hour"
   },
   "home": {
     "greetingMorning": "Good Morning",
@@ -401,6 +402,11 @@
     "priceLowToHigh": "Price: Low to High",
     "priceHighToLow": "Price: High to Low",
     "highestRated": "Highest Rated",
+    "nearest": "Nearest",
+    "findNearby": "Find nearby",
+    "showAllMachines": "Show all machines",
+    "locationUnavailable": "This device does not support location.",
+    "locationPermissionDenied": "Allow location access to find nearby machines.",
     "noMachineryFound": "No machinery found",
     "noMachineryHint": "Try a different search or category.",
     "couldNotLoad": "Could not load machinery listings. Please try again.",
@@ -673,6 +679,7 @@
     "outOnRentToday": "Out on Rent Today",
     "earnings30d": "Earnings (30 days)",
     "totalEarnings": "Total earnings so far",
+    "payoutBreakdown": "Your 80% share: {seller} · Smart Krishi commission: {commission}",
     "myMachineryTab": "My Machinery ({count})",
     "bookingsTab": "Bookings ({count})",
     "bookingsTabPending": "Bookings ({count} pending)",
@@ -691,6 +698,11 @@
     "reject": "Reject",
     "markActive": "Mark Active",
     "markCompleted": "Mark Completed",
+    "shareLocation": "Share live location",
+    "stopSharingLocation": "Stop sharing location",
+    "locationUnavailable": "This device does not support location sharing.",
+    "locationPermissionDenied": "Allow location access to share the machine's live location.",
+    "locationUpdateFailed": "Could not update the machine location.",
     "loadDataFailed": "Could not load your machinery data.",
     "updateListingFailed": "Could not update this listing.",
     "deleteListingFailed": "Could not delete this listing. Deactivate it instead if it has bookings.",
@@ -704,7 +716,8 @@
     "addDiscount": "Add discount",
     "minimumUnits": "Minimum units",
     "discountPercent": "Discount %",
-    "removeDiscount": "Remove discount"
+    "removeDiscount": "Remove discount",
+    "perHour": "/hour"
   },
   "sellerLand": {
     "sellerHub": "Seller Hub",
@@ -766,7 +779,7 @@
     "modelPlaceholder": "e.g. 5050D",
     "totalUnits": "Total Units Available",
     "pricePerDay": "Rental Price per Day (₹)",
-    "bufferDays": "Buffer Days Between Bookings",
+    "bufferDays": "Buffer Hours Between Bookings",
     "description": "Description & Features",
     "photo": "Machinery Photo",
     "addPhoto": "Tap to upload photo",
@@ -779,7 +792,14 @@
     "publishSuccessMsg": "{name} is now available for rent on FarmVerse.",
     "viewMachineryRental": "View Machinery Rental",
     "uploadingMessage": "Uploading equipment photo and creating listing for rent.",
-    "machineryPreviewAlt": "Machinery preview"
+    "machineryPreviewAlt": "Machinery preview",
+    "pricePerHour": "Rental Price per Hour (₹)",
+    "latitude": "Machine latitude",
+    "longitude": "Machine longitude",
+    "useCurrentLocation": "Use current location",
+    "locationUnavailable": "This device does not support location.",
+    "locationPermissionDenied": "Allow location access to save the machine location.",
+    "locationPairRequired": "Enter both latitude and longitude, or leave both blank."
   },
   "addLand": {
     "title": "Post Agricultural Land Listing",
@@ -982,12 +1002,14 @@
     "backToMachinery": "Back to Machinery Rental",
     "machineNotFound": "We couldn't find this machine.",
     "bookingConfirmed": "Booking confirmed!",
+    "bookingRequested": "Booking request sent!",
     "bookingNumber": "Booking #{number}",
     "browseMore": "Browse More",
     "viewMyBookings": "View My Bookings",
     "perDay": "/ day",
     "rentThisMachine": "Rent This Machine",
-    "whenNeeded": "When do you need it?",
+    "whenNeeded": "Which date?",
+    "serviceLocation": "Where is the service needed?",
     "howManyDays": "How many days?",
     "howManyMachines": "How many machines? (up to {count})",
     "youWillPay": "You will pay:",
@@ -996,11 +1018,16 @@
     "notAvailable": "This machine isn't available for rent right now.",
     "reviewsCount": "({count} reviews)",
     "errorPastDate": "That start date has already passed. Please pick today or a later date.",
-    "errorDateOrder": "Please check your dates — the start date should come before the end date.",
+    "errorDateOrder": "Please check your times — the end time should be after the start time.",
     "errorNotEnoughUnits": "Not enough machines are free for those dates. Try different dates or fewer units.",
     "errorValidation": "Something in the form doesn't look right. Please check your dates and try again.",
     "paymentIncomplete": "Booking created but payment did not complete. You can pay from My Bookings.",
-    "bookingFailed": "Could not complete the booking. Please try again."
+    "bookingFailed": "Could not complete the booking. Please try again.",
+    "fromTime": "From",
+    "toTime": "To",
+    "totalHours": "Total: {hours} hours",
+    "errorMinHours": "Minimum rental is 1 hour — choose an end time after the start time.",
+    "perHour": "/ hour"
   },
   "machineryBookings": {
     "title": "My Rentals",
@@ -1011,7 +1038,12 @@
     "statusConfirmed": "Confirmed",
     "statusActive": "Active",
     "statusCompleted": "Completed",
-    "statusCancelled": "Cancelled"
+    "statusRejected": "Rejected",
+    "statusCancelled": "Cancelled",
+    "trackMachine": "Track machine",
+    "payForService": "Pay {amount}",
+    "processingPayment": "Processing payment…",
+    "paymentFailed": "Could not complete the payment."
   },
   "mandiAlerts": {
     "title": "Price Alerts",
@@ -1179,7 +1211,23 @@
     "analysisComplete": "Analysis complete",
     "confidence": "{confidence} confidence",
     "recommendedAction": "Recommended Action",
-    "warnings": "Warnings"
+    "warnings": "Warnings",
+    "fertilizersTitle": "Fertilizers used (optional)",
+    "fertilizersHint": "Select what you applied recently for a more accurate diagnosis.",
+    "fertilizerOther": "Other fertilizer (optional)",
+    "fertilizerAnalysis": "Fertilizer Analysis",
+    "fert": {
+      "urea": "Urea",
+      "dap": "DAP",
+      "npk": "NPK complex",
+      "mop": "MOP (Potash)",
+      "ssp": "SSP",
+      "zinc": "Zinc sulphate",
+      "fym": "Farmyard manure / compost",
+      "vermi": "Vermicompost",
+      "bio": "Bio-fertilizer",
+      "none": "None used"
+    }
   },
   "cropRotation": {
     "title": "Crop Rotation Planner",
